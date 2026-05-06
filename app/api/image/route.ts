@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+
 function generateSignature(): string {
   const kid = "36ccfe00-78fc-4cab-9c5b-5460b0c78513";
   const epoch = Math.floor(Date.now() / 1000).toString();
