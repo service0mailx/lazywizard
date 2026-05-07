@@ -69,7 +69,7 @@ export function MessageInput({ onSend, isLoading }: MessageInputProps) {
             }}
             onKeyDown={handleKeyDown}
             placeholder="Ask anything..."
-            className="min-h-[40px] max-h-[200px] flex-1 resize-none bg-transparent border-0 outline-none px-2 py-2.5 text-on-surface placeholder:text-outline-variant text-base"
+            className="min-h-[40px] max-h-[200px] flex-1 w-full min-w-0 resize-none bg-transparent border-0 outline-none px-2 py-2.5 text-on-surface placeholder:text-outline-variant text-base"
             disabled={isLoading}
           />
 

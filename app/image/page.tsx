@@ -109,14 +109,17 @@ export default function ImagePage() {
                 <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface">
                   Generated Image
                 </h3>
-                <a
-                  href={imageUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-secondary text-sm font-semibold hover:underline"
+                <button
+                  onClick={() => {
+                    const a = document.createElement("a");
+                    a.href = imageUrl;
+                    a.download = `generated-image-${Date.now()}.png`;
+                    a.click();
+                  }}
+                  className="text-secondary text-sm font-semibold hover:underline bg-transparent border-0 cursor-pointer"
                 >
-                  Open Full Size
-                </a>
+                  Download Image
+                </button>
               </div>
               <img
                 src={imageUrl}

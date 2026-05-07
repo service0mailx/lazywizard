@@ -13,6 +13,22 @@ function generateSignature(): string {
   return `Signature kid=${kid}&algorithm=sha256&timestamp=${epoch}&validity=90&userId=&value=${signatureValue}`;
 }
 
+function formatTranscript(raw: any): string {
+  if (typeof raw === "string") return raw;
+
+  // Backend returns array of { text, start, duration }
+  if (Array.isArray(raw)) {
+    return raw
+      .map(
+        (item: any) =>
+          `[${(item.start ?? 0).toFixed(2)}s] ${item.text ?? ""}`
+      )
+      .join("\n");
+  }
+
+  return JSON.stringify(raw, null, 2);
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -52,7 +68,11 @@ export async function POST(request: NextRequest) {
 
     if (!res.ok) {
       return NextResponse.json(
-        { error: data.message || data.error || `Backend error: ${res.status}`, raw: data },
+        {
+          error:
+            data.message || data.error || `Backend error: ${res.status}`,
+          raw: data,
+        },
         { status: res.status }
       );
     }
@@ -61,11 +81,11 @@ export async function POST(request: NextRequest) {
     if (typeof data === "string") {
       transcript = data;
     } else if (data.transcript) {
-      transcript = data.transcript;
+      transcript = formatTranscript(data.transcript);
     } else if (data.data?.transcript) {
-      transcript = data.data.transcript;
+      transcript = formatTranscript(data.data.transcript);
     } else if (data.output) {
-      transcript = data.output;
+      transcript = formatTranscript(data.output);
     } else if (data.data) {
       transcript = JSON.stringify(data.data, null, 2);
     } else {

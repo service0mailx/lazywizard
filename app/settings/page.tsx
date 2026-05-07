@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
 import { useTheme } from "next-themes";
+import { LogoSelector } from "../components/Logo";
 import { useChatStore, models } from "../hooks/useChat";
 
 export default function SettingsPage() {
@@ -174,6 +175,11 @@ export default function SettingsPage() {
                       <span className="material-symbols-outlined text-primary">check_circle</span>
                     )}
                   </button>
+                </div>
+
+                <div className="mt-6 pt-4 border-t border-white/10">
+                  <h3 className="text-sm font-semibold text-on-surface mb-3">Logo Style</h3>
+                  <LogoSelector />
                 </div>
               </motion.div>
 
