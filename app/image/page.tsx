@@ -1,14 +1,93 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
+import { isExpired } from "../hooks/useSessionStore";
+
+interface ImageSession {
+  imageUrl: string;
+  createdAt: number;
+  downloaded: boolean;
+}
+
+const IMAGE_KEY = "aivault-image-session";
+
+function getTTLFromLocalStorage(): number {
+  try {
+    const raw = localStorage.getItem("aivault-session-config");
+    if (raw) {
+      const data = JSON.parse(raw);
+      return data?.state?.sessionTTL ?? 10;
+    }
+  } catch {
+    // ignore
+  }
+  return 10;
+}
+
+function getRemainingMinutes(createdAt: number): number {
+  const ttl = getTTLFromLocalStorage();
+  if (ttl <= 0) return -1;
+  const elapsed = (Date.now() - createdAt) / 1000 / 60;
+  return Math.max(0, Math.ceil(ttl - elapsed));
+}
+
+function readSession(): ImageSession | null {
+  try {
+    const raw = sessionStorage.getItem(IMAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function writeSession(session: ImageSession | null) {
+  if (session) {
+    sessionStorage.setItem(IMAGE_KEY, JSON.stringify(session));
+  } else {
+    sessionStorage.removeItem(IMAGE_KEY);
+  }
+}
 
 export default function ImagePage() {
   const [prompt, setPrompt] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [downloaded, setDownloaded] = useState(false);
+  const [remaining, setRemaining] = useState(-1);
+
+  // Restore from sessionStorage on mount
+  useEffect(() => {
+    const session = readSession();
+    if (session) {
+      const ttl = getTTLFromLocalStorage();
+      if (session.downloaded || !isExpired(session.createdAt, ttl)) {
+        setImageUrl(session.imageUrl);
+        setDownloaded(session.downloaded);
+        setRemaining(getRemainingMinutes(session.createdAt));
+      } else {
+        writeSession(null);
+      }
+    }
+  }, []);
+
+  // Countdown interval
+  useEffect(() => {
+    if (!imageUrl || downloaded) return;
+    const id = setInterval(() => {
+      const mins = getRemainingMinutes(readSession()?.createdAt ?? Date.now());
+      setRemaining(mins);
+      if (mins === 0) {
+        setImageUrl("");
+        writeSession(null);
+        clearInterval(id);
+      }
+    }, 60_000);
+    return () => clearInterval(id);
+  }, [imageUrl, downloaded]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -16,6 +95,8 @@ export default function ImagePage() {
     setLoading(true);
     setError("");
     setImageUrl("");
+    setDownloaded(false);
+    setRemaining(-1);
 
     try {
       const res = await fetch("/api/image", {
@@ -28,6 +109,13 @@ export default function ImagePage() {
         setError(data.error || `Backend error: ${res.status}`);
       } else if (data.imageUrl) {
         setImageUrl(data.imageUrl);
+        const session: ImageSession = {
+          imageUrl: data.imageUrl,
+          createdAt: Date.now(),
+          downloaded: false,
+        };
+        writeSession(session);
+        setRemaining(getRemainingMinutes(session.createdAt));
       } else {
         setError("No image URL returned");
       }
@@ -37,6 +125,22 @@ export default function ImagePage() {
       setLoading(false);
     }
   };
+
+  const handleDownload = useCallback(() => {
+    if (!imageUrl) return;
+    const a = document.createElement("a");
+    a.href = imageUrl;
+    a.download = `generated-image-${Date.now()}.png`;
+    a.click();
+
+    const session = readSession();
+    if (session) {
+      session.downloaded = true;
+      writeSession(session);
+      setDownloaded(true);
+      setRemaining(-1);
+    }
+  }, [imageUrl]);
 
   return (
     <Layout title="Image Generator">
@@ -109,17 +213,24 @@ export default function ImagePage() {
                 <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface">
                   Generated Image
                 </h3>
-                <button
-                  onClick={() => {
-                    const a = document.createElement("a");
-                    a.href = imageUrl;
-                    a.download = `generated-image-${Date.now()}.png`;
-                    a.click();
-                  }}
-                  className="text-secondary text-sm font-semibold hover:underline bg-transparent border-0 cursor-pointer"
-                >
-                  Download Image
-                </button>
+                <div className="flex items-center gap-3">
+                  {remaining > 0 && !downloaded && (
+                    <span className="text-[11px] font-semibold px-2 py-1 rounded-full bg-secondary-container text-secondary">
+                      Expires in {remaining}m
+                    </span>
+                  )}
+                  {downloaded && (
+                    <span className="text-[11px] font-semibold px-2 py-1 rounded-full bg-primary-container text-primary">
+                      Saved
+                    </span>
+                  )}
+                  <button
+                    onClick={handleDownload}
+                    className="text-secondary text-sm font-semibold hover:underline bg-transparent border-0 cursor-pointer"
+                  >
+                    Download Image
+                  </button>
+                </div>
               </div>
               <img
                 src={imageUrl}

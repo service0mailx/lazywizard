@@ -6,10 +6,12 @@ import { Layout } from "../components/Layout";
 import { useTheme } from "next-themes";
 import { LogoSelector } from "../components/Logo";
 import { useChatStore, models } from "../hooks/useChat";
+import { useSessionStore } from "../hooks/useSessionStore";
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { selectedModel, setModel, clearMessages } = useChatStore();
+  const { sessionTTL, setSessionTTL } = useSessionStore();
   const [temp, setTemp] = useState(0.7);
 
   return (
@@ -180,6 +182,47 @@ export default function SettingsPage() {
                 <div className="mt-6 pt-4 border-t border-white/10">
                   <h3 className="text-sm font-semibold text-on-surface mb-3">Logo Style</h3>
                   <LogoSelector />
+                </div>
+              </motion.div>
+
+              {/* Session Storage */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.18 }}
+                className="glass-panel rounded-xl p-5 md:p-6"
+              >
+                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/10">
+                  <span className="material-symbols-outlined text-secondary">timer</span>
+                  <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
+                    Session Storage
+                  </h2>
+                </div>
+                <p className="text-sm text-on-surface-variant mb-4">
+                  Chat and generated images are removed after this time unless downloaded.
+                </p>
+                <div className="space-y-6">
+                  <div>
+                    <div className="flex justify-between mb-2">
+                      <label className="text-on-surface">Auto-Delete Timeout</label>
+                      <span className="text-[13px] font-semibold text-secondary">
+                        {sessionTTL === 0 ? "Disabled" : `${sessionTTL} min`}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="30"
+                      step="1"
+                      value={sessionTTL}
+                      onChange={(e) => setSessionTTL(parseInt(e.target.value))}
+                      className="w-full h-2 bg-surface-container-highest rounded-full appearance-none cursor-pointer accent-secondary"
+                    />
+                    <div className="flex justify-between mt-2 text-[13px] font-semibold text-on-surface-variant">
+                      <span>Off</span>
+                      <span>30 min</span>
+                    </div>
+                  </div>
                 </div>
               </motion.div>
 

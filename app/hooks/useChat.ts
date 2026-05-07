@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
 
 export interface Message {
   id: string;
@@ -6,12 +7,14 @@ export interface Message {
   content: string;
   imageUrl?: string;
   isStreaming?: boolean;
+  createdAt?: number;
 }
 
 interface ChatStore {
   messages: Message[];
   selectedModel: string;
   isLoading: boolean;
+  lastActivityAt: number;
   addMessage: (message: Message) => void;
   updateMessage: (id: string, content: string) => void;
   setLoading: (loading: boolean) => void;
@@ -19,22 +22,68 @@ interface ChatStore {
   clearMessages: () => void;
 }
 
-export const useChatStore = create<ChatStore>((set) => ({
-  messages: [],
-  selectedModel: "gpt-4o-2024-08-06",
-  isLoading: false,
-  addMessage: (message) =>
-    set((state) => ({ messages: [...state.messages, message] })),
-  updateMessage: (id, content) =>
-    set((state) => ({
-      messages: state.messages.map((m) =>
-        m.id === id ? { ...m, content } : m
-      ),
-    })),
-  setLoading: (loading) => set({ isLoading: loading }),
-  setModel: (model) => set({ selectedModel: model }),
-  clearMessages: () => set({ messages: [] }),
-}));
+const SESSION_KEY = "aivault-chat-session";
+
+function getTTLFromLocalStorage(): number {
+  try {
+    const raw = localStorage.getItem("aivault-session-config");
+    if (raw) {
+      const data = JSON.parse(raw);
+      return data?.state?.sessionTTL ?? 10;
+    }
+  } catch {
+    // ignore
+  }
+  return 10;
+}
+
+function filterExpiredMessages(messages: Message[]): Message[] {
+  const ttl = getTTLFromLocalStorage();
+  if (ttl <= 0) return messages;
+  const cutoff = Date.now() - ttl * 60 * 1000;
+  return messages.filter((m) => (m.createdAt ?? 0) > cutoff);
+}
+
+export const useChatStore = create<ChatStore>()(
+  persist(
+    (set) => ({
+      messages: [],
+      selectedModel: "gpt-4o-2024-08-06",
+      isLoading: false,
+      lastActivityAt: Date.now(),
+      addMessage: (message) =>
+        set((state) => {
+          const msgWithTimestamp = {
+            ...message,
+            createdAt: message.createdAt ?? Date.now(),
+          };
+          const newMessages = [...state.messages, msgWithTimestamp];
+          return {
+            messages: filterExpiredMessages(newMessages),
+            lastActivityAt: Date.now(),
+          };
+        }),
+      updateMessage: (id, content) =>
+        set((state) => ({
+          messages: state.messages.map((m) =>
+            m.id === id ? { ...m, content } : m
+          ),
+        })),
+      setLoading: (loading) => set({ isLoading: loading }),
+      setModel: (model) => set({ selectedModel: model }),
+      clearMessages: () => set({ messages: [], lastActivityAt: Date.now() }),
+    }),
+    {
+      name: SESSION_KEY,
+      storage: createJSONStorage(() => sessionStorage),
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          state.messages = filterExpiredMessages(state.messages);
+        }
+      },
+    }
+  )
+);
 
 export const models = [
   { id: "gpt-4o-mini-2024-07-18", name: "GPT-4o mini", provider: "OpenAI" },

@@ -1,0 +1,25 @@
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+
+interface SessionStore {
+  sessionTTL: number; // minutes, 0 = disabled
+  setSessionTTL: (ttl: number) => void;
+}
+
+export const useSessionStore = create<SessionStore>()(
+  persist(
+    (set) => ({
+      sessionTTL: 10,
+      setSessionTTL: (ttl) => set({ sessionTTL: Math.max(0, Math.min(30, ttl)) }),
+    }),
+    {
+      name: "aivault-session-config",
+      storage: createJSONStorage(() => localStorage),
+    }
+  )
+);
+
+export function isExpired(createdAt: number, ttlMinutes: number): boolean {
+  if (ttlMinutes <= 0) return false;
+  return Date.now() - createdAt > ttlMinutes * 60 * 1000;
+}

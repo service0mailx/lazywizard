@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X, Plus, Trash2 } from "lucide-react";
 import { Logo } from "./Logo";
 import { useChatStore } from "../hooks/useChat";
+import { useSessionCleanup } from "../hooks/useSessionCleanup";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -27,6 +28,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
   const { clearMessages } = useChatStore();
+  useSessionCleanup();
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
