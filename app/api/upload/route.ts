@@ -40,11 +40,29 @@ export async function POST(request: NextRequest) {
       body: apiFormData,
     });
 
-    const data = await res.json();
+    const responseText = await res.text();
+    let data: any = {};
+    try {
+      data = JSON.parse(responseText);
+    } catch (e) {
+      return NextResponse.json(
+        { error: "Invalid response from backend", raw: responseText },
+        { status: 502 }
+      );
+    }
+
+    if (!res.ok) {
+      return NextResponse.json(
+        { error: data.message || data.error || `Backend error: ${res.status}`, raw: data },
+        { status: res.status }
+      );
+    }
+
     return NextResponse.json(data);
-  } catch (error) {
+  } catch (error: any) {
+    console.error("Upload API error:", error);
     return NextResponse.json(
-      { error: "Failed to upload file" },
+      { error: error.message || "Failed to upload file" },
       { status: 500 }
     );
   }

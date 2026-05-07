@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AI Chat Interface</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Space+Grotesk:wght@600;700;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "secondary-container": "#00cbe6",
+                        "primary": "#d0bcff",
+                        "on-tertiary-fixed": "#3d0026",
+                        "secondary": "#5de6ff",
+                        "on-primary": "#3c0091",
+                        "inverse-surface": "#dae2fd",
+                        "tertiary-container": "#e364a7",
+                        "on-secondary": "#00363e",
+                        "secondary-fixed-dim": "#2fd9f4",
+                        "outline": "#958ea0",
+                        "surface-container-low": "#131b2e",
+                        "surface-container-high": "#222a3d",
+                        "secondary-fixed": "#a2eeff",
+                        "on-primary-container": "#340080",
+                        "inverse-primary": "#6d3bd7",
+                        "primary-fixed": "#e9ddff",
+                        "error": "#ffb4ab",
+                        "surface-dim": "#0b1326",
+                        "surface-container-highest": "#2d3449",
+                        "surface-container-lowest": "#060e20",
+                        "on-background": "#dae2fd",
+                        "tertiary-fixed": "#ffd8e7",
+                        "on-error": "#690005",
+                        "surface-tint": "#d0bcff",
+                        "on-secondary-container": "#00515d",
+                        "surface": "#0b1326",
+                        "error-container": "#93000a",
+                        "tertiary": "#ffafd3",
+                        "on-tertiary-container": "#560038",
+                        "tertiary-fixed-dim": "#ffafd3",
+                        "background": "#0b1326",
+                        "surface-container": "#171f33",
+                        "inverse-on-surface": "#283044",
+                        "on-primary-fixed-variant": "#5516be",
+                        "on-surface": "#dae2fd",
+                        "primary-container": "#a078ff",
+                        "on-error-container": "#ffdad6",
+                        "primary-fixed-dim": "#d0bcff",
+                        "on-secondary-fixed-variant": "#004e5a",
+                        "on-primary-fixed": "#23005c",
+                        "on-surface-variant": "#cbc3d7",
+                        "surface-bright": "#31394d",
+                        "on-secondary-fixed": "#001f25",
+                        "on-tertiary-fixed-variant": "#85145a",
+                        "surface-variant": "#2d3449",
+                        "outline-variant": "#494454",
+                        "on-tertiary": "#620040"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    spacing: {
+                        "unit": "4px",
+                        "container-max": "1280px",
+                        "gutter": "24px",
+                        "xl": "48px",
+                        "md": "16px",
+                        "sm": "8px",
+                        "xs": "4px",
+                        "lg": "24px"
+                    },
+                    fontFamily: {
+                        "body-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "label-sm": ["Inter"],
+                        "h3": ["Space Grotesk"],
+                        "h1": ["Space Grotesk"],
+                        "h2": ["Space Grotesk"]
+                    },
+                    fontSize: {
+                        "body-lg": ["18px", { lineHeight: "1.6", fontWeight: "400" }],
+                        "body-md": ["16px", { lineHeight: "1.6", fontWeight: "400" }],
+                        "label-sm": ["13px", { lineHeight: "1", letterSpacing: "0.05em", fontWeight: "600" }],
+                        "h3": ["24px", { lineHeight: "1.3", fontWeight: "600" }],
+                        "h1": ["48px", { lineHeight: "1.1", letterSpacing: "-0.02em", fontWeight: "700" }],
+                        "h2": ["32px", { lineHeight: "1.2", letterSpacing: "-0.01em", fontWeight: "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        /* Custom scrollbar for HUD feel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(208, 188, 255, 0.3);
+        }
+        
+        .glass-panel {
+            background: rgba(23, 31, 51, 0.4); /* surface-container with opacity */
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased overflow-hidden selection:bg-primary/30 selection:text-primary">
+<!-- TopNavBar -->
+<nav class="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-lg py-md bg-surface/80 backdrop-blur-lg dark:bg-surface/80 border-b border-white/5 shadow-lg shadow-primary/5 h-[72px]">
+<div class="flex items-center gap-md">
+<span class="font-h2 text-h2 font-bold tracking-tight text-primary dark:text-primary">AIVault</span>
+</div>
+<!-- Search Bar (on_left logic shifted to center-left for balance in this layout) -->
+<div class="hidden md:flex items-center bg-surface-container-high border border-white/10 rounded-full px-4 py-2 w-96 focus-within:border-secondary focus-within:shadow-[0_0_10px_rgba(93,230,255,0.2)] transition-all">
+<span class="material-symbols-outlined text-outline-variant mr-2 text-[20px]" data-icon="search">search</span>
+<input class="bg-transparent border-none outline-none text-on-surface font-body-md w-full placeholder-outline-variant focus:ring-0" placeholder="Search prompts or history..." type="text"/>
+</div>
+<div class="flex items-center gap-sm">
+<button class="p-2 rounded-full hover:bg-white/5 transition-colors text-on-surface-variant dark:text-on-surface-variant active:scale-95 duration-200">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="p-2 rounded-full hover:bg-white/5 transition-colors text-on-surface-variant dark:text-on-surface-variant active:scale-95 duration-200">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<div class="w-8 h-8 rounded-full ml-2 overflow-hidden border border-white/20">
+<!-- Using a placeholder pattern since no image was provided, but applying required alt logic if it were real. Using gradient for now. -->
+<div aria-label="User profile avatar" class="w-full h-full bg-gradient-to-tr from-primary to-secondary" role="img"></div>
+</div>
+</div>
+</nav>
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col w-64 h-screen fixed left-0 top-0 pt-[96px] pb-lg px-md bg-surface-container/60 backdrop-blur-xl dark:bg-surface-container/60 border-r border-white/5 shadow-xl transition-all duration-300 ease-in-out z-40">
+<div class="mb-xl px-sm">
+<div class="flex items-center gap-3 mb-1">
+<div class="w-8 h-8 rounded-lg bg-primary-container/30 border border-primary/50 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[18px]" data-icon="auto_awesome">auto_awesome</span>
+</div>
+<div>
+<h2 class="font-h3 text-[16px] font-black text-primary leading-tight">AI Utility</h2>
+<p class="font-label-sm text-label-sm text-outline">Power User Mode</p>
+</div>
+</div>
+</div>
+<button class="mb-lg w-full py-2 px-4 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm flex items-center justify-center gap-2 hover:shadow-[0_0_15px_rgba(208,188,255,0.4)] transition-all active:scale-95">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+            New Prompt
+        </button>
+<nav class="flex-1 space-y-2">
+<a class="flex items-center gap-3 px-4 py-3 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary transition-colors font-body-md text-[15px]" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+                Dashboard
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary transition-colors font-body-md text-[15px]" href="#">
+<span class="material-symbols-outlined" data-icon="download">download</span>
+                Social Downloader
+            </a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary transition-colors font-body-md text-[15px]" href="#"><span class="material-symbols-outlined" data-icon="description">description</span>
+                Media Transcription</a>
+<!-- Active Tab -->
+<a class="flex items-center gap-3 px-4 py-3 bg-primary-container/20 text-primary font-bold rounded-xl border-l-4 border-primary transition-colors font-body-md text-[15px]" href="#">
+<span class="material-symbols-outlined" data-icon="forum" data-weight="fill" style="font-variation-settings: 'FILL' 1;">forum</span>
+                AI Chat
+            </a>
+</nav>
+<div class="mt-auto space-y-2 pt-6 border-t border-white/5">
+<a class="flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors font-body-md text-[14px]" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="help">help</span>
+                Docs
+            </a>
+<a class="flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors font-body-md text-[14px]" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="contact_support">contact_support</span>
+                Support
+            </a>
+</div>
+</aside>
+<!-- Main Workspace -->
+<div class="flex h-screen pt-[72px] md:pl-64 bg-background">
+<!-- Chat History Sub-Sidebar (Visible on larger screens) -->
+<aside class="hidden lg:flex w-[280px] flex-col border-r border-white/5 glass-panel shrink-0 z-20">
+<div class="p-4 border-b border-white/5 flex justify-between items-center">
+<span class="font-label-sm text-label-sm text-outline-variant uppercase tracking-wider">Recent Conversations</span>
+</div>
+<div class="flex-1 overflow-y-auto p-2 space-y-1">
+<div class="px-3 py-2 text-xs font-label-sm text-outline mt-2">Today</div>
+<button class="w-full text-left px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-on-surface font-body-md text-[14px] truncate hover:bg-white/10 transition-colors">
+                    React Component Refactoring
+                </button>
+<button class="w-full text-left px-3 py-2 rounded-lg text-on-surface-variant font-body-md text-[14px] truncate hover:bg-white/5 transition-colors">
+                    Quantum Computing Summary
+                </button>
+<div class="px-3 py-2 text-xs font-label-sm text-outline mt-4">Previous 7 Days</div>
+<button class="w-full text-left px-3 py-2 rounded-lg text-on-surface-variant font-body-md text-[14px] truncate hover:bg-white/5 transition-colors">
+                    Python Script Debugging
+                </button>
+<button class="w-full text-left px-3 py-2 rounded-lg text-on-surface-variant font-body-md text-[14px] truncate hover:bg-white/5 transition-colors">
+                    Marketing Copy Generation
+                </button>
+</div>
+</aside>
+<!-- Main Chat Area -->
+<main class="flex-1 flex flex-col relative min-w-0">
+<!-- Chat Header -->
+<div class="h-14 border-b border-white/5 flex items-center px-6 shrink-0 glass-panel z-10 sticky top-0">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-secondary shadow-[0_0_8px_rgba(93,230,255,0.8)] animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-secondary">AIVault Core Online</span>
+</div>
+</div>
+<!-- Messages Thread -->
+<div class="flex-1 overflow-y-auto p-6 space-y-8 scroll-smooth pb-32">
+<!-- AI Message -->
+<div class="flex items-start gap-4 max-w-4xl mx-auto w-full">
+<div class="w-10 h-10 rounded-xl bg-surface-container border border-secondary/30 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(93,230,255,0.1)]">
+<span class="material-symbols-outlined text-secondary" data-icon="smart_toy">smart_toy</span>
+</div>
+<div class="flex-1 glass-panel rounded-2xl rounded-tl-none p-5 shadow-lg relative">
+<div class="absolute -left-[1px] top-4 w-[2px] h-8 bg-secondary shadow-[0_0_10px_rgba(93,230,255,0.8)]"></div>
+<p class="font-body-md text-on-surface leading-relaxed">
+                            System initialized. I am ready to assist with complex tasks, code analysis, or data synthesis. How can we optimize your workflow today?
+                        </p>
+<div class="mt-4 flex gap-2">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary/10 text-secondary border border-secondary/20">
+                                System Status: Optimal
+                            </span>
+</div>
+</div>
+</div>
+<!-- User Message -->
+<div class="flex items-start gap-4 max-w-4xl mx-auto w-full flex-row-reverse">
+<div class="w-10 h-10 rounded-xl bg-surface-container border border-primary/30 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary" data-icon="person">person</span>
+</div>
+<div class="flex-1 bg-primary-container/10 border border-primary/20 backdrop-blur-md rounded-2xl rounded-tr-none p-5 shadow-lg">
+<p class="font-body-md text-on-surface leading-relaxed">
+                            Let's analyze the new design system tokens. I need you to generate a responsive Bento Grid layout using the current modern dark theme guidelines. Prioritize glassmorphism.
+                        </p>
+</div>
+</div>
+<!-- AI Message Processing State -->
+<div class="flex items-start gap-4 max-w-4xl mx-auto w-full">
+<div class="w-10 h-10 rounded-xl bg-surface-container border border-secondary/30 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary" data-icon="smart_toy">smart_toy</span>
+</div>
+<div class="flex-1 glass-panel rounded-2xl rounded-tl-none p-5 max-w-[200px]">
+<div class="flex items-center gap-2 h-6">
+<span class="w-2 h-2 rounded-full bg-secondary/60 animate-[bounce_1s_infinite_0ms]"></span>
+<span class="w-2 h-2 rounded-full bg-secondary/80 animate-[bounce_1s_infinite_200ms]"></span>
+<span class="w-2 h-2 rounded-full bg-secondary animate-[bounce_1s_infinite_400ms]"></span>
+</div>
+</div>
+</div>
+</div>
+<!-- Input Area (Fixed Bottom) -->
+<div class="absolute bottom-0 left-0 w-full p-6 bg-gradient-to-t from-background via-background/90 to-transparent pt-12 z-20">
+<div class="max-w-4xl mx-auto relative">
+<div class="bg-surface-container-highest/80 backdrop-blur-2xl border border-white/10 rounded-2xl p-2 flex flex-col gap-2 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] focus-within:border-secondary/50 focus-within:shadow-[0_0_20px_rgba(93,230,255,0.15)] transition-all duration-300">
+<textarea class="w-full bg-transparent border-none outline-none text-on-surface font-body-md px-3 py-2 resize-none placeholder-outline-variant min-h-[44px] max-h-[200px] overflow-y-auto focus:ring-0" placeholder="Type your command..." rows="1"></textarea>
+<div class="flex items-center justify-between px-2 pb-1">
+<div class="flex items-center gap-1">
+<button aria-label="Upload Image" class="p-2 rounded-lg text-outline hover:text-secondary hover:bg-secondary/10 transition-colors group relative">
+<span class="material-symbols-outlined text-[20px]" data-icon="image">image</span>
+<span class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 bg-surface-container border border-white/10 rounded text-xs text-on-surface opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">Upload Image</span>
+</button>
+<button aria-label="Generate Image" class="p-2 rounded-lg text-outline hover:text-tertiary-container hover:bg-tertiary-container/10 transition-colors group relative">
+<span class="material-symbols-outlined text-[20px]" data-icon="brush">brush</span>
+<span class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 bg-surface-container border border-white/10 rounded text-xs text-on-surface opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">Generate Image</span>
+</button>
+</div>
+<!-- Send Button with Neon Accent -->
+<button class="h-10 w-10 flex items-center justify-center rounded-xl bg-primary text-on-primary shadow-[0_0_15px_rgba(208,188,255,0.4)] hover:shadow-[0_0_25px_rgba(208,188,255,0.6)] hover:bg-primary-fixed-dim transition-all active:scale-95">
+<span class="material-symbols-outlined text-[20px]" data-icon="send">send</span>
+</button>
+</div>
+</div>
+<div class="text-center mt-2">
+<span class="text-[11px] font-label-sm text-outline-variant">AI Vault can make mistakes. Consider verifying critical information.</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

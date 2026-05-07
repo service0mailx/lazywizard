@@ -1,9 +1,6 @@
 "use client";
 
 import { useState, useRef, KeyboardEvent } from "react";
-import { Send, Image, Upload, Search, Video, FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 
 interface MessageInputProps {
   onSend: (message: string, type?: string) => void;
@@ -38,50 +35,32 @@ export function MessageInput({ onSend, isLoading }: MessageInputProps) {
     }
   };
 
+  const actionButtons = [
+    { type: "image", icon: "image", label: "Image" },
+    { type: "upload", icon: "upload", label: "Upload" },
+    { type: "search", icon: "search", label: "Search" },
+    { type: "youtube", icon: "movie", label: "YouTube" },
+  ];
+
   return (
-    <div className="border-t bg-background px-4 py-4">
+    <div className="border-t border-white/10 bg-surface-container/60 backdrop-blur-lg px-6 py-4">
       <div className="mx-auto max-w-3xl">
-        <div className="relative flex items-end gap-2 rounded-xl border bg-secondary/50 p-2">
-          <div className="flex gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 shrink-0"
-              onClick={() => onSend("", "image")}
-              disabled={isLoading}
-            >
-              <Image className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 shrink-0"
-              onClick={() => onSend("", "upload")}
-              disabled={isLoading}
-            >
-              <Upload className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 shrink-0"
-              onClick={() => onSend("", "search")}
-              disabled={isLoading}
-            >
-              <Search className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 shrink-0"
-              onClick={() => onSend("", "youtube")}
-              disabled={isLoading}
-            >
-              <Video className="h-4 w-4" />
-            </Button>
+        <div className="relative flex items-end gap-3 rounded-2xl border border-white/10 bg-surface-container-low/80 p-2 focus-within:border-secondary focus-within:shadow-[0_0_15px_rgba(93,230,255,0.2)] transition-all duration-300">
+          <div className="flex gap-1 shrink-0">
+            {actionButtons.map((btn) => (
+              <button
+                key={btn.type}
+                onClick={() => onSend("", btn.type)}
+                disabled={isLoading}
+                className="h-9 w-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors disabled:opacity-50"
+                title={btn.label}
+              >
+                <span className="material-symbols-outlined text-[20px]">{btn.icon}</span>
+              </button>
+            ))}
           </div>
 
-          <Textarea
+          <textarea
             ref={textareaRef}
             value={input}
             onChange={(e) => {
@@ -90,20 +69,21 @@ export function MessageInput({ onSend, isLoading }: MessageInputProps) {
             }}
             onKeyDown={handleKeyDown}
             placeholder="Ask anything..."
-            className="min-h-[40px] max-h-[200px] flex-1 resize-none border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 px-2 py-2"
+            className="min-h-[40px] max-h-[200px] flex-1 resize-none bg-transparent border-0 outline-none px-2 py-2.5 text-on-surface placeholder:text-outline-variant text-base"
             disabled={isLoading}
           />
 
-          <Button
+          <button
             onClick={handleSubmit}
             disabled={!input.trim() || isLoading}
-            size="icon"
-            className="h-8 w-8 shrink-0"
+            className="h-9 w-9 rounded-full bg-primary text-on-primary flex items-center justify-center hover:opacity-90 transition-opacity disabled:opacity-30 shrink-0"
           >
-            <Send className="h-4 w-4" />
-          </Button>
+            <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+              arrow_forward
+            </span>
+          </button>
         </div>
-        <p className="text-xs text-muted-foreground text-center mt-2">
+        <p className="text-xs text-on-surface-variant text-center mt-2">
           Press Enter to send, Shift+Enter for new line
         </p>
       </div>

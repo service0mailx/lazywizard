@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Media Toolbox - Social Downloader</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Inter:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "secondary-container": "#00cbe6",
+                      "primary": "#d0bcff",
+                      "on-tertiary-fixed": "#3d0026",
+                      "secondary": "#5de6ff",
+                      "on-primary": "#3c0091",
+                      "inverse-surface": "#dae2fd",
+                      "tertiary-container": "#e364a7",
+                      "on-secondary": "#00363e",
+                      "secondary-fixed-dim": "#2fd9f4",
+                      "outline": "#958ea0",
+                      "surface-container-low": "#131b2e",
+                      "surface-container-high": "#222a3d",
+                      "secondary-fixed": "#a2eeff",
+                      "on-primary-container": "#340080",
+                      "inverse-primary": "#6d3bd7",
+                      "primary-fixed": "#e9ddff",
+                      "error": "#ffb4ab",
+                      "surface-dim": "#0b1326",
+                      "surface-container-highest": "#2d3449",
+                      "surface-container-lowest": "#060e20",
+                      "on-background": "#dae2fd",
+                      "tertiary-fixed": "#ffd8e7",
+                      "on-error": "#690005",
+                      "surface-tint": "#d0bcff",
+                      "on-secondary-container": "#00515d",
+                      "surface": "#0b1326",
+                      "error-container": "#93000a",
+                      "tertiary": "#ffafd3",
+                      "on-tertiary-container": "#560038",
+                      "tertiary-fixed-dim": "#ffafd3",
+                      "background": "#0b1326",
+                      "surface-container": "#171f33",
+                      "inverse-on-surface": "#283044",
+                      "on-primary-fixed-variant": "#5516be",
+                      "on-surface": "#dae2fd",
+                      "primary-container": "#a078ff",
+                      "on-error-container": "#ffdad6",
+                      "primary-fixed-dim": "#d0bcff",
+                      "on-secondary-fixed-variant": "#004e5a",
+                      "on-primary-fixed": "#23005c",
+                      "on-surface-variant": "#cbc3d7",
+                      "surface-bright": "#31394d",
+                      "on-secondary-fixed": "#001f25",
+                      "on-tertiary-fixed-variant": "#85145a",
+                      "surface-variant": "#2d3449",
+                      "outline-variant": "#494454",
+                      "on-tertiary": "#620040"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "unit": "4px",
+                      "container-max": "1280px",
+                      "gutter": "24px",
+                      "xl": "48px",
+                      "md": "16px",
+                      "sm": "8px",
+                      "xs": "4px",
+                      "lg": "24px"
+              },
+              "fontFamily": {
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "label-sm": [
+                              "Inter"
+                      ],
+                      "h3": [
+                              "Space Grotesk"
+                      ],
+                      "h1": [
+                              "Space Grotesk"
+                      ],
+                      "h2": [
+                              "Space Grotesk"
+                      ]
+              },
+              "fontSize": {
+                      "body-lg": [
+                              "18px",
+                              {
+                                      "lineHeight": "1.6",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "1.6",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-sm": [
+                              "13px",
+                              {
+                                      "lineHeight": "1",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "h3": [
+                              "24px",
+                              {
+                                      "lineHeight": "1.3",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "h1": [
+                              "48px",
+                              {
+                                      "lineHeight": "1.1",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "h2": [
+                              "32px",
+                              {
+                                      "lineHeight": "1.2",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ]
+              }
+            },
+          }
+        }
+    </script>
+</head>
+<body class="bg-background text-on-surface font-body-md min-h-screen selection:bg-primary/30 selection:text-primary">
+<!-- TopNavBar Web (Hidden on MD, standard requirement though prompt asks for SideNav) -->
+<header class="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-lg py-md bg-surface/80 backdrop-blur-lg dark:bg-surface/80 shadow-lg shadow-primary/5 border-b border-white/10 md:hidden">
+<div class="font-h2 text-h2 font-bold tracking-tight text-primary dark:text-primary">AIVault</div>
+<div class="flex gap-md">
+<button class="hover:bg-white/5 transition-colors p-sm rounded-full active:scale-95 transition-transform duration-200">
+<span class="material-symbols-outlined text-primary dark:text-primary">notifications</span>
+</button>
+<button class="hover:bg-white/5 transition-colors p-sm rounded-full active:scale-95 transition-transform duration-200">
+<span class="material-symbols-outlined text-primary dark:text-primary">settings</span>
+</button>
+</div>
+</header>
+<!-- SideNavBar -->
+<nav class="hidden md:flex flex-col w-64 h-screen fixed left-0 top-0 pt-xl pb-lg px-md bg-surface-container/60 backdrop-blur-xl dark:bg-surface-container/60 border-r border-white/10 shadow-xl transition-all duration-300 ease-in-out z-40">
+<div class="flex items-center gap-sm mb-xl px-sm">
+<div class="w-10 h-10 rounded-full bg-primary-container/20 flex items-center justify-center overflow-hidden">
+<span class="material-symbols-outlined text-primary">smart_toy</span>
+</div>
+<div>
+<h2 class="font-h3 text-h3 font-black text-primary">AI Utility</h2>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Power User Mode</p>
+</div>
+</div>
+<button class="w-full bg-primary text-on-primary font-label-sm text-label-sm py-sm px-md rounded-lg mb-xl hover:shadow-[0_0_15px_rgba(208,188,255,0.3)] transition-all flex items-center justify-center gap-sm">
+<span class="material-symbols-outlined">add</span> New Prompt
+        </button>
+<div class="flex-1 flex flex-col gap-sm">
+<a class="flex items-center gap-md px-md py-sm rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary font-body-md text-body-md transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span> Dashboard
+            </a>
+<a class="flex items-center gap-md px-md py-sm rounded-xl bg-primary-container/20 text-primary font-bold border-l-4 border-primary font-body-md text-body-md" href="#">
+<span class="material-symbols-outlined" data-icon="download" data-weight="fill">download</span> Social Downloader
+            </a>
+<a class="flex items-center gap-md px-md py-sm rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary font-body-md text-body-md transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="description">description</span> YT Transcript
+            </a>
+<a class="flex items-center gap-md px-md py-sm rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary font-body-md text-body-md transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="forum">forum</span> AI Chat
+            </a>
+</div>
+<div class="mt-auto flex flex-col gap-sm pt-md border-t border-white/10">
+<a class="flex items-center gap-md px-md py-sm rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary font-body-md text-body-md transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="help">help</span> Docs
+            </a>
+<a class="flex items-center gap-md px-md py-sm rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary font-body-md text-body-md transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="contact_support">contact_support</span> Support
+            </a>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="pt-[80px] md:pt-0 md:pl-64 min-h-screen">
+<div class="max-w-container-max mx-auto p-lg md:p-xl space-y-xl">
+<!-- Page Header -->
+<div class="space-y-sm">
+<div class="inline-flex items-center gap-xs bg-secondary/15 text-secondary px-sm py-xs rounded-full font-label-sm text-label-sm border border-secondary/20">
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+                    Live Service
+                </div>
+<h1 class="font-h1 text-h1 text-on-surface">Media Toolbox</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">Extract high-fidelity media from YouTube, Facebook, and more. Paste your link below to initiate deep-dive processing.</p>
+</div>
+<!-- Central Input Area (Glassmorphism Bento Box) -->
+<div class="bg-surface-container/40 backdrop-blur-xl border border-white/10 rounded-xl p-lg md:p-xl relative overflow-hidden shadow-lg shadow-black/50">
+<!-- Decorative Glow -->
+<div class="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-32 bg-primary/10 blur-[60px] pointer-events-none rounded-full"></div>
+<div class="relative z-10 max-w-3xl mx-auto space-y-md">
+<label class="font-label-sm text-label-sm text-primary uppercase tracking-wider block">Target URL</label>
+<div class="relative group">
+<div class="absolute inset-y-0 left-0 pl-md flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-outline group-focus-within:text-secondary transition-colors">link</span>
+</div>
+<input class="w-full bg-surface-dim border-white/10 text-on-surface rounded-lg pl-[48px] pr-[120px] py-md font-body-md text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary/50 placeholder:text-outline transition-all shadow-inner" placeholder="https://youtube.com/watch?v=..." type="url"/>
+<div class="absolute inset-y-0 right-0 p-xs flex items-center">
+<button class="bg-primary text-on-primary px-md py-sm rounded font-label-sm text-label-sm hover:shadow-[0_0_10px_rgba(208,188,255,0.4)] transition-all flex items-center gap-xs">
+                                Analyze <span class="material-symbols-outlined text-[18px]">bolt</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Processing Feedback / Format Selection (Bento Grid) -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+<!-- Left Column: Source Info & Skeleton State -->
+<div class="col-span-1 lg:col-span-1 bg-surface-container/30 backdrop-blur-md border border-white/5 rounded-xl p-lg flex flex-col gap-md">
+<div class="flex items-center justify-between border-b border-white/10 pb-sm">
+<h3 class="font-h3 text-h3 text-on-surface">Source</h3>
+<span class="material-symbols-outlined text-outline">info</span>
+</div>
+<!-- Simulated Processing State -->
+<div class="space-y-md animate-pulse mt-sm">
+<div class="aspect-video bg-surface-bright rounded-lg w-full relative overflow-hidden">
+<!-- Shimmer effect -->
+<div class="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/5 to-transparent shimmer"></div>
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="material-symbols-outlined text-outline-variant text-[48px]">image</span>
+</div>
+</div>
+<div class="h-4 bg-surface-bright rounded w-3/4"></div>
+<div class="h-4 bg-surface-bright rounded w-1/2"></div>
+<div class="flex items-center gap-sm mt-lg">
+<div class="w-6 h-6 rounded-full border-2 border-secondary border-t-transparent animate-spin"></div>
+<span class="font-label-sm text-label-sm text-secondary">Fetching Metadata...</span>
+</div>
+</div>
+</div>
+<!-- Right Column: Format Selectors -->
+<div class="col-span-1 lg:col-span-2 bg-surface-container/30 backdrop-blur-md border border-white/5 rounded-xl p-lg flex flex-col gap-md">
+<div class="flex items-center justify-between border-b border-white/10 pb-sm">
+<h3 class="font-h3 text-h3 text-on-surface">Extraction Formats</h3>
+<div class="flex gap-sm">
+<span class="bg-surface-bright px-sm py-xs rounded text-label-sm font-label-sm text-outline">Awaiting URL</span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-md mt-sm opacity-50 pointer-events-none transition-opacity duration-500" id="format-grid">
+<!-- Video Option -->
+<button class="bg-surface-dim border border-white/10 rounded-lg p-md text-left hover:border-secondary hover:bg-secondary/5 transition-all group flex flex-col gap-sm">
+<div class="flex items-center justify-between w-full">
+<span class="material-symbols-outlined text-primary group-hover:text-secondary">movie</span>
+<span class="font-label-sm text-label-sm bg-surface-bright px-xs rounded text-on-surface-variant">MP4</span>
+</div>
+<div>
+<div class="font-body-md text-body-md font-semibold text-on-surface">Video (4K/1080p)</div>
+<div class="font-label-sm text-label-sm text-outline-variant">Highest quality video + audio track</div>
+</div>
+</button>
+<!-- Audio Option -->
+<button class="bg-surface-dim border border-white/10 rounded-lg p-md text-left hover:border-secondary hover:bg-secondary/5 transition-all group flex flex-col gap-sm">
+<div class="flex items-center justify-between w-full">
+<span class="material-symbols-outlined text-tertiary-container group-hover:text-secondary">music_note</span>
+<span class="font-label-sm text-label-sm bg-surface-bright px-xs rounded text-on-surface-variant">MP3</span>
+</div>
+<div>
+<div class="font-body-md text-body-md font-semibold text-on-surface">Audio Only</div>
+<div class="font-label-sm text-label-sm text-outline-variant">320kbps high-fidelity extraction</div>
+</div>
+</button>
+<!-- Image/Thumbnail Option -->
+<button class="bg-surface-dim border border-white/10 rounded-lg p-md text-left hover:border-secondary hover:bg-secondary/5 transition-all group flex flex-col gap-sm">
+<div class="flex items-center justify-between w-full">
+<span class="material-symbols-outlined text-secondary-fixed-dim group-hover:text-secondary">image</span>
+<span class="font-label-sm text-label-sm bg-surface-bright px-xs rounded text-on-surface-variant">PNG</span>
+</div>
+<div>
+<div class="font-body-md text-body-md font-semibold text-on-surface">Thumbnail / Frames</div>
+<div class="font-label-sm text-label-sm text-outline-variant">Extract max-res thumbnail or keyframes</div>
+</div>
+</button>
+<!-- Subtitles Option -->
+<button class="bg-surface-dim border border-white/10 rounded-lg p-md text-left hover:border-secondary hover:bg-secondary/5 transition-all group flex flex-col gap-sm">
+<div class="flex items-center justify-between w-full">
+<span class="material-symbols-outlined text-primary-fixed-dim group-hover:text-secondary">subtitles</span>
+<span class="font-label-sm text-label-sm bg-surface-bright px-xs rounded text-on-surface-variant">SRT/TXT</span>
+</div>
+<div>
+<div class="font-body-md text-body-md font-semibold text-on-surface">Subtitles / Transcript</div>
+<div class="font-label-sm text-label-sm text-outline-variant">Download available closed captions</div>
+</div>
+</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+<style>
+        @keyframes shimmer {
+            100% {
+                transform: translateX(100%);
+            }
+        }
+        .shimmer {
+            animation: shimmer 2s infinite;
+        }
+    </style>
+</body></html>

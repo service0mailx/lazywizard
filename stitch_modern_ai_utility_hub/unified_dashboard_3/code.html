@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AIVault Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&amp;family=Inter:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "secondary-container": "#00cbe6",
+                        "primary": "#d0bcff",
+                        "on-tertiary-fixed": "#3d0026",
+                        "secondary": "#5de6ff",
+                        "on-primary": "#3c0091",
+                        "inverse-surface": "#dae2fd",
+                        "tertiary-container": "#e364a7",
+                        "on-secondary": "#00363e",
+                        "secondary-fixed-dim": "#2fd9f4",
+                        "outline": "#958ea0",
+                        "surface-container-low": "#131b2e",
+                        "surface-container-high": "#222a3d",
+                        "secondary-fixed": "#a2eeff",
+                        "on-primary-container": "#340080",
+                        "inverse-primary": "#6d3bd7",
+                        "primary-fixed": "#e9ddff",
+                        "error": "#ffb4ab",
+                        "surface-dim": "#0b1326",
+                        "surface-container-highest": "#2d3449",
+                        "surface-container-lowest": "#060e20",
+                        "on-background": "#dae2fd",
+                        "tertiary-fixed": "#ffd8e7",
+                        "on-error": "#690005",
+                        "surface-tint": "#d0bcff",
+                        "on-secondary-container": "#00515d",
+                        "surface": "#0b1326",
+                        "error-container": "#93000a",
+                        "tertiary": "#ffafd3",
+                        "on-tertiary-container": "#560038",
+                        "tertiary-fixed-dim": "#ffafd3",
+                        "background": "#0b1326",
+                        "surface-container": "#171f33",
+                        "inverse-on-surface": "#283044",
+                        "on-primary-fixed-variant": "#5516be",
+                        "on-surface": "#dae2fd",
+                        "primary-container": "#a078ff",
+                        "on-error-container": "#ffdad6",
+                        "primary-fixed-dim": "#d0bcff",
+                        "on-secondary-fixed-variant": "#004e5a",
+                        "on-primary-fixed": "#23005c",
+                        "on-surface-variant": "#cbc3d7",
+                        "surface-bright": "#31394d",
+                        "on-secondary-fixed": "#001f25",
+                        "on-tertiary-fixed-variant": "#85145a",
+                        "surface-variant": "#2d3449",
+                        "outline-variant": "#494454",
+                        "on-tertiary": "#620040"
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.25rem",
+                        lg: "0.5rem",
+                        xl: "0.75rem",
+                        full: "9999px"
+                    },
+                    spacing: {
+                        unit: "4px",
+                        "container-max": "1280px",
+                        gutter: "24px",
+                        xl: "48px",
+                        md: "16px",
+                        sm: "8px",
+                        xs: "4px",
+                        lg: "24px"
+                    },
+                    fontFamily: {
+                        "body-lg": ["Inter", "sans-serif"],
+                        "body-md": ["Inter", "sans-serif"],
+                        "label-sm": ["Inter", "sans-serif"],
+                        "h3": ["Space Grotesk", "sans-serif"],
+                        "h1": ["Space Grotesk", "sans-serif"],
+                        "h2": ["Space Grotesk", "sans-serif"]
+                    },
+                    fontSize: {
+                        "body-lg": ["18px", { lineHeight: "1.6", fontWeight: "400" }],
+                        "body-md": ["16px", { lineHeight: "1.6", fontWeight: "400" }],
+                        "label-sm": ["13px", { lineHeight: "1", letterSpacing: "0.05em", fontWeight: "600" }],
+                        "h3": ["24px", { lineHeight: "1.3", fontWeight: "600" }],
+                        "h1": ["48px", { lineHeight: "1.1", letterSpacing: "-0.02em", fontWeight: "700" }],
+                        "h2": ["32px", { lineHeight: "1.2", letterSpacing: "-0.01em", fontWeight: "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { background-color: #020617; } /* Canvas base */
+        .glass-panel {
+            background: rgba(23, 31, 51, 0.6); /* surface-container with opacity */
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glow-hover:hover {
+            box-shadow: 0 0 20px rgba(208, 188, 255, 0.15); /* primary glow */
+        }
+    </style>
+</head>
+<body class="text-on-surface font-body-md antialiased min-h-screen flex">
+<!-- SideNavBar (from JSON) -->
+<nav class="hidden md:flex flex-col w-64 h-screen fixed left-0 top-0 pt-xl pb-lg px-md bg-surface-container/60 backdrop-blur-xl dark:bg-surface-container/60 border-r border-white/10 shadow-xl z-40">
+<div class="mb-xl flex items-center gap-sm">
+<span class="font-h3 text-h3 font-black text-primary tracking-tight">AI Utility</span>
+</div>
+<div class="mb-lg px-sm">
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Mode</p>
+<p class="font-body-md text-body-md text-secondary">Power User Mode</p>
+</div>
+<button class="mb-xl w-full py-md px-md rounded-lg bg-primary text-on-primary font-label-sm text-label-sm flex items-center justify-center gap-sm hover:opacity-90 transition-opacity">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">add</span>
+            New Prompt
+        </button>
+<ul class="flex flex-col gap-sm flex-grow">
+<!-- Active: Dashboard -->
+<li>
+<a class="flex items-center gap-md px-md py-sm bg-primary-container/20 text-primary font-bold rounded-xl border-l-4 border-primary transition-all duration-300 ease-in-out" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-body-md text-body-md">Dashboard</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary rounded-xl border-l-4 border-transparent transition-all duration-300 ease-in-out" href="#">
+<span class="material-symbols-outlined">download</span>
+<span class="font-body-md text-body-md">Social Downloader</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary rounded-xl border-l-4 border-transparent transition-all duration-300 ease-in-out" href="#">
+<span class="material-symbols-outlined">audio_file</span>
+<span class="font-body-md text-body-md">Transcription</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary rounded-xl border-l-4 border-transparent transition-all duration-300 ease-in-out" href="#">
+<span class="material-symbols-outlined">forum</span>
+<span class="font-body-md text-body-md">AI Chat</span>
+</a>
+</li>
+</ul>
+<div class="mt-auto border-t border-white/10 pt-md">
+<ul class="flex flex-col gap-xs">
+<li>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary rounded-xl transition-all duration-300 ease-in-out" href="#">
+<span class="material-symbols-outlined">help</span>
+<span class="font-body-md text-body-md">Docs</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary rounded-xl transition-all duration-300 ease-in-out" href="#">
+<span class="material-symbols-outlined">contact_support</span>
+<span class="font-body-md text-body-md">Support</span>
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<!-- TopNavBar (from JSON) -->
+<header class="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-lg py-md bg-surface/80 backdrop-blur-lg dark:bg-surface/80 border-b border-white/10 shadow-lg shadow-primary/5 md:pl-[280px]">
+<div class="flex items-center gap-md">
+<span class="font-h2 text-h2 font-bold tracking-tight text-primary dark:text-primary md:hidden">AIVault</span>
+</div>
+<div class="flex items-center gap-md">
+<button class="p-sm rounded-full text-on-surface-variant dark:text-on-surface-variant hover:bg-white/5 transition-colors active:scale-95 duration-200">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-sm rounded-full text-on-surface-variant dark:text-on-surface-variant hover:bg-white/5 transition-colors active:scale-95 duration-200">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<div class="w-10 h-10 rounded-full bg-surface-container-high border border-white/10 overflow-hidden ml-sm cursor-pointer">
+<img alt="User profile avatar" class="w-full h-full object-cover" data-alt="A close-up portrait of a professional in a modern, moody lighting setup. The image uses deep charcoal backgrounds with subtle cyan rim lighting on the subject's face, conveying a sense of futuristic tech engagement. The overall mood is serious, intelligent, and clean, aligning with a high-performance dark mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAny82avkqSmesyUnkaocQBGJOAL6N9kctY6YK9WccYbm2GdgMA8T-KimCb7Agak2_BRjiDE_b94aK21CnZHSr1QXIs5-7yMNIrj3FFB24rD-a3EF2ZEIhy0WMW-A8iVb7XYsQkRJDIh94aqRv_rMu5enUaPrpmoKps6E39WTnNa-tKhd8DnZuBSDSaGII_MS5k-4QOXK1tJg89Dz3ghOKvE3ViIPZTfJagvLM-eDCLLyyWZDuUxQfMvHXGZwjnUEPh0rOdLlQVtzg"/>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-grow pt-[88px] md:pl-64 min-h-screen">
+<div class="max-w-[container-max] mx-auto px-lg py-xl">
+<!-- Hero Search Section -->
+<section class="mb-xl text-center relative z-10">
+<h1 class="font-h1 text-h1 text-on-surface mb-md">What can I help you build?</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant mb-lg max-w-2xl mx-auto">Access powerful AI tools, download media instantly, or analyze transcripts in seconds.</p>
+<div class="max-w-3xl mx-auto relative group">
+<div class="absolute inset-0 bg-primary/20 rounded-full blur-xl group-hover:bg-primary/30 transition-all duration-500 z-0"></div>
+<div class="relative z-10 flex items-center bg-surface-container-low border border-white/10 rounded-full px-lg py-sm focus-within:border-secondary focus-within:shadow-[0_0_15px_rgba(93,230,255,0.2)] transition-all duration-300">
+<span class="material-symbols-outlined text-outline mr-md text-[28px]">search</span>
+<input class="w-full bg-transparent border-none text-on-surface font-body-lg text-body-lg focus:ring-0 placeholder:text-outline-variant py-md" placeholder="Ask or paste anything here..." type="text"/>
+<button class="ml-sm bg-primary text-on-primary rounded-full p-sm flex items-center justify-center hover:opacity-90 transition-opacity">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- AI Action Chips -->
+<div class="flex flex-wrap justify-center gap-sm mt-lg">
+<span class="px-md py-xs rounded-full bg-secondary/15 border border-secondary/30 text-secondary font-label-sm text-label-sm cursor-pointer hover:bg-secondary/25 transition-colors">Summarize Text</span>
+<span class="px-md py-xs rounded-full bg-secondary/15 border border-secondary/30 text-secondary font-label-sm text-label-sm cursor-pointer hover:bg-secondary/25 transition-colors">Extract Audio</span>
+<span class="px-md py-xs rounded-full bg-secondary/15 border border-secondary/30 text-secondary font-label-sm text-label-sm cursor-pointer hover:bg-secondary/25 transition-colors">Generate Image</span>
+</div>
+</section>
+<!-- Tools Bento Grid -->
+<section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-lg relative z-10">
+<!-- Card 1: AI Chat -->
+<div class="glass-panel rounded-xl p-lg glow-hover transition-all duration-300 flex flex-col cursor-pointer group">
+<div class="w-12 h-12 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center mb-md group-hover:bg-primary/20 transition-colors">
+<span class="material-symbols-outlined text-primary text-[28px]">forum</span>
+</div>
+<h3 class="font-h3 text-h3 text-on-surface mb-sm">AI Chat</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-md flex-grow">Advanced conversational models for coding, writing, and brainstorming.</p>
+<div class="flex items-center text-primary font-label-sm text-label-sm group-hover:translate-x-1 transition-transform">
+                        Launch <span class="material-symbols-outlined ml-xs text-[18px]">arrow_right_alt</span>
+</div>
+</div>
+<!-- Card 2: YT Transcript -->
+<div class="glass-panel rounded-xl p-lg glow-hover transition-all duration-300 flex flex-col cursor-pointer group">
+<div class="w-12 h-12 rounded-lg bg-secondary/10 border border-secondary/20 flex items-center justify-center mb-md group-hover:bg-secondary/20 transition-colors">
+<span class="material-symbols-outlined text-secondary text-[28px]">description</span>
+</div>
+<h3 class="font-h3 text-h3 text-on-surface mb-sm">YT Transcript</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-md flex-grow">Instantly extract and summarize transcripts from any YouTube video URL.</p>
+<div class="flex items-center text-secondary font-label-sm text-label-sm group-hover:translate-x-1 transition-transform">
+                        Extract <span class="material-symbols-outlined ml-xs text-[18px]">arrow_right_alt</span>
+</div>
+</div>
+<!-- Card 3: Social Downloader -->
+<div class="glass-panel rounded-xl p-lg glow-hover transition-all duration-300 flex flex-col cursor-pointer group">
+<div class="w-12 h-12 rounded-lg bg-tertiary-container/10 border border-tertiary-container/20 flex items-center justify-center mb-md group-hover:bg-tertiary-container/20 transition-colors">
+<span class="material-symbols-outlined text-tertiary-container text-[28px]">download</span>
+</div>
+<h3 class="font-h3 text-h3 text-on-surface mb-sm">Social Downloader</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-md flex-grow">Fetch Video, MP3, or PNG assets from major social platforms securely.</p>
+<div class="flex items-center text-tertiary-container font-label-sm text-label-sm group-hover:translate-x-1 transition-transform">
+                        Download <span class="material-symbols-outlined ml-xs text-[18px]">arrow_right_alt</span>
+</div>
+</div>
+<!-- Card 4: Image Generator -->
+<div class="glass-panel rounded-xl p-lg glow-hover transition-all duration-300 flex flex-col cursor-pointer group lg:col-span-1 md:col-span-2">
+<div class="w-12 h-12 rounded-lg bg-primary-container/10 border border-primary-container/20 flex items-center justify-center mb-md group-hover:bg-primary-container/20 transition-colors">
+<span class="material-symbols-outlined text-primary-fixed-dim text-[28px]">image</span>
+</div>
+<h3 class="font-h3 text-h3 text-on-surface mb-sm">Image Generator</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-md flex-grow">Create stunning visuals from text prompts using cutting-edge diffusion models.</p>
+<div class="flex items-center text-primary-fixed-dim font-label-sm text-label-sm group-hover:translate-x-1 transition-transform">
+                        Generate <span class="material-symbols-outlined ml-xs text-[18px]">arrow_right_alt</span>
+</div>
+</div>
+</section>
+<!-- Recent Activity / Stats Area -->
+<section class="mt-xl grid grid-cols-1 lg:grid-cols-3 gap-lg">
+<div class="lg:col-span-2 glass-panel rounded-xl p-lg">
+<div class="flex items-center justify-between border-b border-white/10 pb-md mb-md">
+<h3 class="font-h3 text-h3 text-on-surface">Recent Activity</h3>
+<button class="text-secondary font-label-sm text-label-sm hover:underline">View All</button>
+</div>
+<ul class="flex flex-col gap-sm">
+<li class="flex items-center justify-between p-sm hover:bg-white/5 rounded-lg transition-colors cursor-pointer">
+<div class="flex items-center gap-md">
+<span class="material-symbols-outlined text-outline-variant">description</span>
+<div>
+<p class="font-body-md text-body-md text-on-surface">Summarized: AI Keynote 2024</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">2 mins ago</p>
+</div>
+</div>
+<span class="px-sm py-xs bg-surface-container-highest rounded text-xs text-on-surface-variant">YT Transcript</span>
+</li>
+<li class="flex items-center justify-between p-sm hover:bg-white/5 rounded-lg transition-colors cursor-pointer">
+<div class="flex items-center gap-md">
+<span class="material-symbols-outlined text-outline-variant">download</span>
+<div>
+<p class="font-body-md text-body-md text-on-surface">Downloaded: tech_broll_01.mp4</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">15 mins ago</p>
+</div>
+</div>
+<span class="px-sm py-xs bg-surface-container-highest rounded text-xs text-on-surface-variant">Video</span>
+</li>
+</ul>
+</div>
+<div class="glass-panel rounded-xl p-lg flex flex-col justify-center items-center text-center">
+<div class="w-16 h-16 rounded-full bg-secondary/10 border border-secondary/30 flex items-center justify-center mb-md relative">
+<div class="absolute inset-0 bg-secondary rounded-full blur-md opacity-20 animate-pulse"></div>
+<span class="material-symbols-outlined text-secondary text-[32px] relative z-10" style="font-variation-settings: 'FILL' 1;">bolt</span>
+</div>
+<h2 class="font-h1 text-h1 text-on-surface mb-xs">42</h2>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">Tasks completed today</p>
+</div>
+</section>
+</div>
+</main>
+</body></html>

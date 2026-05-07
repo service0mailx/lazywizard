@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AIVault - Image Generator</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+                  "on-background": "#dae2fd",
+                  "on-primary-fixed-variant": "#5516be",
+                  "secondary-fixed": "#a2eeff",
+                  "on-surface-variant": "#cbc3d7",
+                  "surface-container-highest": "#2d3449",
+                  "on-surface": "#dae2fd",
+                  "surface": "#0b1326",
+                  "error": "#ffb4ab",
+                  "on-secondary-fixed-variant": "#004e5a",
+                  "on-primary-fixed": "#23005c",
+                  "primary": "#d0bcff",
+                  "on-tertiary-container": "#560038",
+                  "on-error": "#690005",
+                  "primary-container": "#a078ff",
+                  "inverse-primary": "#6d3bd7",
+                  "on-primary-container": "#340080",
+                  "tertiary-container": "#e364a7",
+                  "on-secondary": "#00363e",
+                  "error-container": "#93000a",
+                  "on-tertiary-fixed": "#3d0026",
+                  "primary-fixed-dim": "#d0bcff",
+                  "on-tertiary-fixed-variant": "#85145a",
+                  "outline-variant": "#494454",
+                  "inverse-surface": "#dae2fd",
+                  "inverse-on-surface": "#283044",
+                  "surface-bright": "#31394d",
+                  "on-secondary-fixed": "#001f25",
+                  "tertiary-fixed-dim": "#ffafd3",
+                  "secondary-container": "#00cbe6",
+                  "on-error-container": "#ffdad6",
+                  "surface-tint": "#d0bcff",
+                  "primary-fixed": "#e9ddff",
+                  "surface-container-low": "#131b2e",
+                  "surface-container": "#171f33",
+                  "background": "#0b1326",
+                  "on-primary": "#3c0091",
+                  "outline": "#958ea0",
+                  "tertiary-fixed": "#ffd8e7",
+                  "surface-variant": "#2d3449",
+                  "surface-container-lowest": "#060e20",
+                  "secondary": "#5de6ff",
+                  "tertiary": "#ffafd3",
+                  "secondary-fixed-dim": "#2fd9f4",
+                  "surface-container-high": "#222a3d",
+                  "on-secondary-container": "#00515d",
+                  "on-tertiary": "#620040",
+                  "surface-dim": "#0b1326"
+          },
+          "borderRadius": {
+                  "DEFAULT": "0.25rem",
+                  "lg": "0.5rem",
+                  "xl": "0.75rem",
+                  "full": "9999px"
+          },
+          "spacing": {
+                  "sm": "8px",
+                  "xs": "4px",
+                  "gutter": "24px",
+                  "lg": "24px",
+                  "xl": "48px",
+                  "unit": "4px",
+                  "md": "16px",
+                  "container-max": "1280px"
+          },
+          "fontFamily": {
+                  "h2": ["Space Grotesk"],
+                  "h1": ["Space Grotesk"],
+                  "body-lg": ["Inter"],
+                  "label-sm": ["Inter"],
+                  "h3": ["Space Grotesk"],
+                  "body-md": ["Inter"]
+          },
+          "fontSize": {
+                  "h2": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                  "h1": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                  "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                  "label-sm": ["13px", {"lineHeight": "1", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                  "h3": ["24px", {"lineHeight": "1.3", "fontWeight": "600"}],
+                  "body-md": ["16px", {"lineHeight": "1.6", "fontWeight": "400"}]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .glass-card {
+      background: rgba(23, 31, 51, 0.6);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .active-glow {
+      box-shadow: 0 0 15px rgba(208, 188, 255, 0.3);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(208, 188, 255, 0.2);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md selection:bg-primary/30 min-h-screen">
+<!-- TopNavBar Shell -->
+<header class="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-lg py-md bg-surface/80 backdrop-blur-lg border-b border-white/10 shadow-lg shadow-primary/5">
+<div class="flex items-center gap-md">
+<span class="font-h2 text-h2 font-bold tracking-tight text-primary">AIVault</span>
+<div class="hidden md:flex items-center ml-xl space-x-lg">
+<nav class="flex items-center gap-lg">
+<a class="text-on-surface-variant hover:bg-white/5 transition-colors px-sm py-xs rounded-lg font-body-md" href="#">Models</a>
+<a class="text-primary border-b-2 border-primary font-body-md px-sm py-xs" href="#">Studio</a>
+<a class="text-on-surface-variant hover:bg-white/5 transition-colors px-sm py-xs rounded-lg font-body-md" href="#">Assets</a>
+</nav>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<div class="hidden sm:flex items-center bg-surface-container-highest/50 rounded-full px-md py-xs border border-white/5">
+<span class="material-symbols-outlined text-outline text-[20px] mr-xs">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-body-md text-on-surface placeholder:text-outline w-48" placeholder="Search generations..." type="text"/>
+</div>
+<button class="material-symbols-outlined text-primary hover:bg-white/5 p-xs rounded-full transition-colors">notifications</button>
+<button class="material-symbols-outlined text-primary hover:bg-white/5 p-xs rounded-full transition-colors">settings</button>
+<div class="h-8 w-8 rounded-full overflow-hidden border border-primary/20">
+<img alt="User profile avatar" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBaXdROU8uZDd_dBNv_vLnpz7zpVbARmlGz6BZwOfKMu2t15wqTzD9sPhkwgAx_mLTfIcAYOXWIOTHhvvyHrTh1lVznZDcf74LLgpZoZsjquHmlS1DrgE_LOjRBsQCoVtXDYbUlRS_O0bih3301JxIUM6PtPi1Hr26Har28i8iBu7Z-dnTInpk_2JNYzspAY6kCnKV6HXEp1dS3qtCvYpX0DlmM_ffc_g69YAQx-jmUmrBPUpojjNl9NxCeYvR0wp0vxuBeKcLgJhc"/>
+</div>
+</div>
+</header>
+<!-- SideNavBar Shell -->
+<aside class="hidden md:flex flex-col w-64 h-screen fixed left-0 top-0 pt-xl pb-lg px-md bg-surface-container/60 backdrop-blur-xl border-r border-white/10 shadow-xl z-40 mt-[72px]">
+<div class="mb-xl px-md">
+<h2 class="font-h3 text-h3 font-black text-primary">AI Utility</h2>
+<p class="text-on-surface-variant text-label-sm uppercase tracking-widest mt-xs">Power User Mode</p>
+</div>
+<nav class="flex-1 space-y-sm">
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-secondary-container/10 hover:text-secondary rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-body-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-secondary-container/10 hover:text-secondary rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined">download</span>
+<span class="font-body-md">Social Downloader</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-secondary-container/10 hover:text-secondary rounded-xl transition-all" href="#">
+<span class="material-symbols-outlined">description</span>
+<span class="font-body-md">YT Transcript</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm bg-primary-container/20 text-primary font-bold rounded-xl border-l-4 border-primary transition-all" href="#">
+<span class="material-symbols-outlined">forum</span>
+<span class="font-body-md">AI Chat</span>
+</a>
+</nav>
+<div class="mt-auto pt-lg border-t border-white/5 flex flex-col gap-sm">
+<button class="bg-primary text-on-primary font-bold py-md rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all mb-md">
+        New Prompt
+      </button>
+<a class="flex items-center gap-md px-md py-xs text-on-surface-variant hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">help</span>
+<span class="text-body-md">Docs</span>
+</a>
+<a class="flex items-center gap-md px-md py-xs text-on-surface-variant hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">contact_support</span>
+<span class="text-body-md">Support</span>
+</a>
+</div>
+</aside>
+<!-- Main Canvas -->
+<main class="md:ml-64 pt-[90px] px-lg pb-xl">
+<div class="max-w-container-max mx-auto">
+<!-- Generator Section -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
+<!-- Input & Settings (Left) -->
+<div class="lg:col-span-5 space-y-lg">
+<div class="glass-card p-lg rounded-xl">
+<h1 class="font-h2 text-h2 text-primary mb-md">Dream it.</h1>
+<div class="space-y-md">
+<div class="relative">
+<textarea class="w-full h-48 bg-surface-container-lowest/50 border border-white/10 rounded-xl p-md text-on-surface placeholder:text-outline focus:border-secondary focus:ring-1 focus:ring-secondary transition-all resize-none custom-scrollbar" placeholder="A hyper-realistic close-up portrait of a robotic goddess with transparent glass skin, showing intricate gold circuitry beneath, soft neon purple bioluminescent lighting, volumetric fog, cinematic 8k..."></textarea>
+<div class="absolute bottom-md right-md flex items-center gap-sm">
+<span class="text-label-sm text-outline">142/500</span>
+</div>
+</div>
+<button class="w-full bg-primary-container text-on-primary-container font-h3 text-h3 py-md rounded-xl flex items-center justify-center gap-md active:scale-95 transition-transform">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">bolt</span>
+                Generate Image
+              </button>
+</div>
+</div>
+<!-- Advanced Settings -->
+<div class="glass-card p-lg rounded-xl space-y-xl">
+<div>
+<div class="flex items-center justify-between mb-md">
+<label class="font-h3 text-h3 text-on-surface">Aspect Ratio</label>
+<span class="material-symbols-outlined text-outline">info</span>
+</div>
+<div class="grid grid-cols-3 gap-md">
+<button class="flex flex-col items-center justify-center p-md bg-primary-container/20 border border-primary rounded-xl transition-all">
+<div class="w-6 h-6 border-2 border-primary mb-xs"></div>
+<span class="text-label-sm text-primary">1:1</span>
+</button>
+<button class="flex flex-col items-center justify-center p-md bg-surface-container-highest border border-white/5 rounded-xl hover:bg-white/5 transition-all">
+<div class="w-8 h-4 border-2 border-on-surface-variant mb-xs"></div>
+<span class="text-label-sm text-on-surface-variant">16:9</span>
+</button>
+<button class="flex flex-col items-center justify-center p-md bg-surface-container-highest border border-white/5 rounded-xl hover:bg-white/5 transition-all">
+<div class="w-4 h-8 border-2 border-on-surface-variant mb-xs"></div>
+<span class="text-label-sm text-on-surface-variant">9:16</span>
+</button>
+</div>
+</div>
+<div>
+<label class="font-h3 text-h3 text-on-surface block mb-md">AI Model</label>
+<div class="flex flex-wrap gap-sm">
+<span class="bg-secondary/15 text-secondary px-md py-xs rounded-full text-label-sm border border-secondary/30 cursor-pointer">General v2.4</span>
+<span class="bg-surface-container-highest text-on-surface-variant px-md py-xs rounded-full text-label-sm border border-white/5 hover:border-primary/50 cursor-pointer transition-colors">High-Detail Pro</span>
+<span class="bg-surface-container-highest text-on-surface-variant px-md py-xs rounded-full text-label-sm border border-white/5 hover:border-primary/50 cursor-pointer transition-colors">Artistic Flow</span>
+</div>
+</div>
+<div>
+<label class="font-h3 text-h3 text-on-surface block mb-md">Style Preset</label>
+<div class="grid grid-cols-2 gap-sm">
+<button class="bg-surface-container-low border border-white/5 p-sm rounded-lg flex items-center gap-md hover:bg-primary/10 transition-colors">
+<div class="w-10 h-10 rounded-md bg-gradient-to-br from-primary to-secondary opacity-50"></div>
+<span class="text-body-md">Cyberpunk</span>
+</button>
+<button class="bg-surface-container-low border border-white/5 p-sm rounded-lg flex items-center gap-md hover:bg-primary/10 transition-colors">
+<div class="w-10 h-10 rounded-md bg-gradient-to-br from-on-surface-variant to-surface-bright opacity-50"></div>
+<span class="text-body-md">Minimalist</span>
+</button>
+<button class="bg-surface-container-low border border-white/5 p-sm rounded-lg flex items-center gap-md hover:bg-primary/10 transition-colors">
+<div class="w-10 h-10 rounded-md bg-gradient-to-br from-tertiary to-error opacity-50"></div>
+<span class="text-body-md">3D Render</span>
+</button>
+<button class="bg-primary/20 border border-primary p-sm rounded-lg flex items-center gap-md">
+<div class="w-10 h-10 rounded-md bg-gradient-to-br from-secondary to-primary"></div>
+<span class="text-body-md text-primary">Photoreal</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Latest Generation (Right Hero) -->
+<div class="lg:col-span-7">
+<div class="glass-card rounded-2xl overflow-hidden h-full flex flex-col">
+<div class="relative group aspect-square lg:aspect-auto lg:flex-1">
+<img alt="Latest Generation" class="w-full h-full object-cover" data-alt="A highly detailed and sophisticated 3D render of a futuristic cyberpunk city at night under a neon violet rain. The scene features towering obsidian skyscrapers with glowing cyan data streams flowing down their sides. In the foreground, a sleek metallic vehicle hovers above a wet street that reflects the vibrant purple and electric blue lights. The mood is atmospheric and technologically advanced with soft volumetric fog." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBMk_9lBVNRD-cz-uSdeo2GMMN3D6SXYvnyb8iU7j4H4KQnASankGluhnF-whtdea18-0OMowQ4Nq0DiOhwkla5eBW8TZ6owUYJgR_RWUSNOQEJo1yjCWFnK9otyT5OeLk3mxE4iYC6iSPZLzSpdaC4IAO3WXZZcClzkQK_tmxbGFiAH15MdBHUbRcbRk5PSIjCZ8Ab88Z7y2qdvNp9andYMN1DMj4-mUitwzJTvARLt57xoGbjE0ObZSGSdihK0afNcOHmwwPFtwI"/>
+<!-- Processing Overlay -->
+<div class="absolute inset-0 bg-background/40 backdrop-blur-sm flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+<div class="w-16 h-16 border-4 border-secondary border-t-transparent rounded-full animate-spin mb-md"></div>
+<p class="text-h3 font-h3 text-secondary">Upscaling 400%</p>
+</div>
+<!-- Action Bar -->
+<div class="absolute bottom-lg left-lg right-lg flex justify-between items-center bg-surface/40 backdrop-blur-md p-md rounded-xl border border-white/10">
+<div class="flex items-center gap-md">
+<button class="material-symbols-outlined text-on-surface hover:text-primary transition-colors">download</button>
+<button class="material-symbols-outlined text-on-surface hover:text-primary transition-colors">share</button>
+<button class="material-symbols-outlined text-on-surface hover:text-primary transition-colors">favorite</button>
+</div>
+<div class="flex items-center gap-xs">
+<span class="w-2 h-2 bg-secondary rounded-full animate-pulse"></span>
+<span class="text-label-sm text-secondary uppercase font-bold tracking-tighter">Live Preview</span>
+</div>
+</div>
+</div>
+<div class="p-lg bg-surface-container-low/80">
+<h3 class="font-h3 text-h3 text-on-surface mb-xs">Cyberpunk Data Spire</h3>
+<p class="text-body-md text-on-surface-variant line-clamp-1 italic">"Hyper-realistic obsidian towers with glowing cyan streams..."</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Recent History Section -->
+<section class="mt-xl">
+<div class="flex items-center justify-between mb-lg">
+<h2 class="font-h2 text-h2 text-on-surface">Recent Generations</h2>
+<button class="text-primary font-body-md hover:underline">View All Gallery</button>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-md">
+<!-- Card 1 -->
+<div class="glass-card rounded-xl overflow-hidden group cursor-pointer border-white/5 hover:border-primary/30 transition-all">
+<div class="aspect-square relative">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" data-alt="An abstract digital artwork showcasing flowing, fluid silk-like ribbons in vibrant gradients of electric violet and deep magenta. The ribbons twist through a void of deep charcoal space, illuminated by soft ethereal glows from within. The aesthetic is ultra-modern and sleek, conveying a sense of digital motion and high-end creativity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDlD1mle5QfJjSs29V1_8k8aRKYaA6ZuqzOWalVGrBnHozoYGsiuOj8dZl6VAd1uDx_xZThRa_U1T-ZlRmXlwT_9Kc05cBOj1alGMXyxRer7WKhorsTr9vOyStUHY37prjWIESIvnbeSuNs1hOo5-O7vXdRlUvmjkFyzVHhDKWkLTBAsdCs5L19ZbCdYqF4H8rrQc0uwgRkjltwoyHt_4OV3z3h18lAbfvXpEFPOhDcIoIRHHXzGb6hETKhnTovv8GZo_LMtHzfdpU"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-sm">
+<div class="flex gap-xs">
+<span class="material-symbols-outlined text-white p-xs bg-white/10 rounded-lg backdrop-blur-md">visibility</span>
+<span class="material-symbols-outlined text-white p-xs bg-white/10 rounded-lg backdrop-blur-md">more_horiz</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="glass-card rounded-xl overflow-hidden group cursor-pointer border-white/5 hover:border-primary/30 transition-all">
+<div class="aspect-square relative">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" data-alt="A minimalist 3D geometric composition featuring several translucent frosted glass spheres and a floating metallic copper ring. The background is a soft, deep navy blue with subtle gradient shifts. The lighting is diffused and professional, casting soft shadows that give the scene a premium, high-tech architectural feel." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDyQHPXTbF2Cio19SqCCppuTZMu6P6QWtCJpqz7TNk4pFk0A15sg2rl4NtIlvgdAp1pmsuxNx0if-DqD_jb16DVFvpXMpwyB8y7zc0eWdtelMm_8NpYGUTvyAG8B_X_RZ1JD_SuFhep8B-7xeALy3izqD-4PbGgabiQ20dIbaHB-EXHhiHY5f8uI4EGhl4xPqfAUp0YTRZlJ96H-Zrh1Sdj-feglP5zw-cZOSs0mHnwaghBQ56qwpi5vO8swieSiHUvYj9iEE8QqaY"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-sm">
+<div class="flex gap-xs">
+<span class="material-symbols-outlined text-white p-xs bg-white/10 rounded-lg backdrop-blur-md">visibility</span>
+<span class="material-symbols-outlined text-white p-xs bg-white/10 rounded-lg backdrop-blur-md">more_horiz</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="glass-card rounded-xl overflow-hidden group cursor-pointer border-white/5 hover:border-primary/30 transition-all">
+<div class="aspect-square relative">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" data-alt="A macro photograph of an advanced AI processor chip with glowing neon circuits. The light pulses with a rhythmic cyan glow against a dark, textured silicon surface. Tiny microscopic details of the electronic architecture are visible, highlighting the complexity and precision of futuristic technology. The mood is focused, intense, and high-performance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB3UNzlHNfPgOhs_iLUsu_FUSghfS7-Ved3g86r7JIfOZOxxA7jIYicUxDkHcJoWpTCnN691IjZwdXmTMO4m84hGwMHw9dgCWemAyrrmdm215XEdl_L_OrztQLE1-XkMGkUKFskq82PvgzDXzO1_V2ph_rRWDHyHeKBzGDHkau_BkDqFQp9mCx0Gk-L-GJpAN1wUkkvMHtv6K7SOKsu0Fn-8qGKZSvrIOSIF3FeUILeot8L3NCHuow869T5v-eVe-nOmJUuAehLBoo"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-sm">
+<div class="flex gap-xs">
+<span class="material-symbols-outlined text-white p-xs bg-white/10 rounded-lg backdrop-blur-md">visibility</span>
+<span class="material-symbols-outlined text-white p-xs bg-white/10 rounded-lg backdrop-blur-md">more_horiz</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="glass-card rounded-xl overflow-hidden group cursor-pointer border-white/5 hover:border-primary/30 transition-all">
+<div class="aspect-square relative">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" data-alt="A futuristic botanical scene where a mechanical flower made of polished chrome and glass petals blooms in a dark, high-tech lab. The flower is illuminated by a single spotlight from above, creating sharp highlights and deep shadows. Iridescent oil-slick colors shimmer on the chrome surfaces, giving the synthetic life a strangely beautiful and organic feel." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCbEuTqewrxb9Nf48Jnyy3PKF-iLY2gPi41FyCCnbjnaGZTsJ0rL57v-8DbSR5AdxR1Zw_Hn3b3trKYR6uS1rLjQ6_NBIXASBKHjT_7o98vHoR7JcvGaN5kqqte9tvhhQrtiZdIku_7Mdow0GX4ucZ7riSLBEQrnYc3wIT0GER9dryQwfBjcd0p7dNrkEaN0jlLzTAws2kfE9fEAomIypyNak4YiEJ0sUQT0C_6owthwAGtZAVPVU9rpWWbZ2BdUW42HXyY-2W9KWc"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-sm">
+<div class="flex gap-xs">
+<span class="material-symbols-outlined text-white p-xs bg-white/10 rounded-lg backdrop-blur-md">visibility</span>
+<span class="material-symbols-outlined text-white p-xs bg-white/10 rounded-lg backdrop-blur-md">more_horiz</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 5 -->
+<div class="glass-card rounded-xl overflow-hidden group cursor-pointer border-white/5 hover:border-primary/30 transition-all">
+<div class="aspect-square relative">
+<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" data-alt="A portrait of a digital entity rendered in a glitch-art style, where fragments of the face are dissolved into colorful pixels and data streams. The primary colors are vibrant oranges and deep blues, set against a dark, static-filled background. The image captures a sense of digital decay and high-speed information processing, evoking a modern, edgy, and futuristic mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC-mpIcJg6t0g65BotRdw4_8eYRmbsKbJo5XnscWJXMfb8WPoBfBHbe2jZAW2lV_F_sHiWyF5XBNtEmU1__SWBIw70098zzyZyYHm2ntwCyFFeOQ9p_V6tbB7WqvYR5D3WyjDXf3sKE4ZZLtd4BP2-BUGc64BSN2IkxIaQM_JfXHgqwyWdptnvcnDrrm1ejH1ckAgD31wriCtdynHOigXlQhvtopwcDRAiMRcBS9rhPRXBzhF5psFI5HPDOEmIxYaCdb29zbho4s1A"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-sm">
+<div class="flex gap-xs">
+<span class="material-symbols-outlined text-white p-xs bg-white/10 rounded-lg backdrop-blur-md">visibility</span>
+<span class="material-symbols-outlined text-white p-xs bg-white/10 rounded-lg backdrop-blur-md">more_horiz</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- Mobile Bottom Nav (Suppressed for Desktop, visible for mobile) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full bg-surface-container/80 backdrop-blur-xl border-t border-white/10 flex justify-around py-md z-50">
+<button class="flex flex-col items-center gap-xs text-primary">
+<span class="material-symbols-outlined">forum</span>
+<span class="text-label-sm">Studio</span>
+</button>
+<button class="flex flex-col items-center gap-xs text-on-surface-variant">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="text-label-sm">Hub</span>
+</button>
+<button class="flex flex-col items-center gap-xs text-on-surface-variant">
+<span class="material-symbols-outlined">history</span>
+<span class="text-label-sm">Recent</span>
+</button>
+<button class="flex flex-col items-center gap-xs text-on-surface-variant">
+<span class="material-symbols-outlined">person</span>
+<span class="text-label-sm">Profile</span>
+</button>
+</nav>
+</body></html>

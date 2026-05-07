@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>User Workspace - My Files</title>
+<!-- Fonts & Icons -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "secondary-container": "#00cbe6",
+                    "primary": "#d0bcff",
+                    "on-tertiary-fixed": "#3d0026",
+                    "secondary": "#5de6ff",
+                    "on-primary": "#3c0091",
+                    "inverse-surface": "#dae2fd",
+                    "tertiary-container": "#e364a7",
+                    "on-secondary": "#00363e",
+                    "secondary-fixed-dim": "#2fd9f4",
+                    "outline": "#958ea0",
+                    "surface-container-low": "#131b2e",
+                    "surface-container-high": "#222a3d",
+                    "secondary-fixed": "#a2eeff",
+                    "on-primary-container": "#340080",
+                    "inverse-primary": "#6d3bd7",
+                    "primary-fixed": "#e9ddff",
+                    "error": "#ffb4ab",
+                    "surface-dim": "#0b1326",
+                    "surface-container-highest": "#2d3449",
+                    "surface-container-lowest": "#060e20",
+                    "on-background": "#dae2fd",
+                    "tertiary-fixed": "#ffd8e7",
+                    "on-error": "#690005",
+                    "surface-tint": "#d0bcff",
+                    "on-secondary-container": "#00515d",
+                    "surface": "#0b1326",
+                    "error-container": "#93000a",
+                    "tertiary": "#ffafd3",
+                    "on-tertiary-container": "#560038",
+                    "tertiary-fixed-dim": "#ffafd3",
+                    "background": "#0b1326",
+                    "surface-container": "#171f33",
+                    "inverse-on-surface": "#283044",
+                    "on-primary-fixed-variant": "#5516be",
+                    "on-surface": "#dae2fd",
+                    "primary-container": "#a078ff",
+                    "on-error-container": "#ffdad6",
+                    "primary-fixed-dim": "#d0bcff",
+                    "on-secondary-fixed-variant": "#004e5a",
+                    "on-primary-fixed": "#23005c",
+                    "on-surface-variant": "#cbc3d7",
+                    "surface-bright": "#31394d",
+                    "on-secondary-fixed": "#001f25",
+                    "on-tertiary-fixed-variant": "#85145a",
+                    "surface-variant": "#2d3449",
+                    "outline-variant": "#494454",
+                    "on-tertiary": "#620040"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "unit": "4px",
+                    "container-max": "1280px",
+                    "gutter": "24px",
+                    "xl": "48px",
+                    "md": "16px",
+                    "sm": "8px",
+                    "xs": "4px",
+                    "lg": "24px"
+            },
+            "fontFamily": {
+                    "body-lg": ["Inter"],
+                    "body-md": ["Inter"],
+                    "label-sm": ["Inter"],
+                    "h3": ["Space Grotesk"],
+                    "h1": ["Space Grotesk"],
+                    "h2": ["Space Grotesk"]
+            },
+            "fontSize": {
+                    "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                    "body-md": ["16px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                    "label-sm": ["13px", {"lineHeight": "1", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "h3": ["24px", {"lineHeight": "1.3", "fontWeight": "600"}],
+                    "h1": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "h2": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.01em", "fontWeight": "600"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .icon-fill { font-variation-settings: 'FILL' 1; }
+        /* Hide scrollbar for clean HUD look but keep functionality */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md min-h-screen flex overflow-hidden">
+<!-- SideNavBar (Shared Component) -->
+<nav class="hidden md:flex flex-col w-64 h-screen fixed left-0 top-0 pt-xl pb-lg px-md bg-surface-container/60 backdrop-blur-xl border-r border-white/10 shadow-xl z-40 transition-all duration-300 ease-in-out">
+<!-- Brand/Header -->
+<div class="flex items-center gap-sm mb-xl px-sm">
+<div class="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-[0_0_15px_rgba(208,188,255,0.3)]">
+<span class="material-symbols-outlined text-background icon-fill">smart_toy</span>
+</div>
+<div>
+<h1 class="font-h3 text-h3 font-black text-primary leading-tight">AI Utility</h1>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Power User Mode</p>
+</div>
+</div>
+<!-- CTA -->
+<button class="mb-lg mx-sm py-md px-md rounded-lg bg-primary hover:bg-primary-fixed-dim text-on-primary font-label-sm text-label-sm flex items-center justify-center gap-sm transition-all duration-200 shadow-[0_0_20px_rgba(208,188,255,0.2)] hover:shadow-[0_0_25px_rgba(208,188,255,0.4)]">
+<span class="material-symbols-outlined">add</span>
+            New Prompt
+        </button>
+<!-- Navigation Links -->
+<ul class="flex flex-col gap-xs flex-1">
+<!-- Active Tab: Dashboard (Mapping to User Workspace) -->
+<li>
+<a class="flex items-center gap-md px-md py-sm bg-primary-container/20 text-primary font-bold rounded-xl border-l-4 border-primary transition-all duration-300 ease-in-out" href="#">
+<span class="material-symbols-outlined icon-fill">dashboard</span>
+<span class="font-body-md text-body-md">Dashboard</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary rounded-xl border-l-4 border-transparent transition-all duration-300 ease-in-out" href="#">
+<span class="material-symbols-outlined">download</span>
+<span class="font-body-md text-body-md">Social Downloader</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary rounded-xl border-l-4 border-transparent transition-all duration-300 ease-in-out" href="#">
+<span class="material-symbols-outlined">description</span>
+<span class="font-body-md text-body-md">YT Transcript</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary rounded-xl border-l-4 border-transparent transition-all duration-300 ease-in-out" href="#">
+<span class="material-symbols-outlined">forum</span>
+<span class="font-body-md text-body-md">AI Chat</span>
+</a>
+</li>
+</ul>
+<!-- Footer Links -->
+<ul class="flex flex-col gap-xs mt-auto pt-lg border-t border-white/5">
+<li>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary rounded-xl transition-all duration-300 ease-in-out" href="#">
+<span class="material-symbols-outlined">help</span>
+<span class="font-body-md text-body-md">Docs</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary rounded-xl transition-all duration-300 ease-in-out" href="#">
+<span class="material-symbols-outlined">contact_support</span>
+<span class="font-body-md text-body-md">Support</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- Main Content Canvas -->
+<main class="flex-1 flex flex-col md:ml-64 w-full h-screen relative bg-background">
+<!-- TopNavBar (Shared Component) -->
+<header class="fixed top-0 left-0 md:left-64 w-full md:w-[calc(100%-16rem)] z-50 flex items-center justify-between px-lg py-md bg-surface/80 backdrop-blur-lg border-b border-white/10 shadow-lg shadow-primary/5">
+<!-- Left: Brand / Search -->
+<div class="flex items-center gap-lg flex-1">
+<span class="font-h2 text-h2 font-bold tracking-tight text-primary md:hidden">AIVault</span>
+<div class="hidden md:flex items-center bg-surface-container-high/50 border border-white/10 rounded-full px-md py-sm w-96 focus-within:border-secondary focus-within:ring-1 focus-within:ring-secondary/50 transition-all">
+<span class="material-symbols-outlined text-outline mr-sm">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-on-surface font-body-md text-body-md w-full placeholder:text-outline-variant outline-none" placeholder="Search files, transcripts, media..." type="text"/>
+</div>
+</div>
+<!-- Right: Actions -->
+<div class="flex items-center gap-md">
+<button class="p-sm rounded-full text-on-surface-variant hover:bg-white/5 hover:text-primary transition-colors active:scale-95 duration-200">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-sm rounded-full text-on-surface-variant hover:bg-white/5 hover:text-primary transition-colors active:scale-95 duration-200">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<div class="w-10 h-10 rounded-full bg-surface-container overflow-hidden border border-white/10 ml-sm shrink-0">
+<img alt="User profile avatar" class="w-full h-full object-cover" data-alt="A close-up portrait of a professional individual looking forward, subtly lit with cool, cybernetic blue and violet rim lights against a dark charcoal background. The mood is serious, competent, and modern, fitting seamlessly into a high-tech dark mode interface." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDK3uHomAYuD_kaCCjod4e9GMly8o9GtaCAHn-3RmdgG26M61FH_14LmOpdi004hf6MICrkZLn5MdckhpWrTwKr9KcV7j5QCRomt-yweK--UqHZqUTblQNnTIdx0vyP6a4DiMGAaGys7CCiL6q37936J99t0TDmJyqZcZaa_TUhViqZ_cTrkctgvU2AyUnR-0jCBnyhg92NXaL_JkaUmH3qsQ2GFoonfeCej3cFOqNA31ZBS6fDW1TQ-oikbOg2GnVQ-Jgd29WymzM"/>
+</div>
+</div>
+</header>
+<!-- Scrollable Workspace Area -->
+<div class="flex-1 overflow-y-auto pt-[88px] px-md md:px-xl pb-xl">
+<!-- Page Header & Global Controls -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-md mb-xl pt-lg">
+<div>
+<h2 class="font-h1 text-h1 text-on-surface mb-xs">My Files</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Manage your generated transcripts, images, and downloaded media.</p>
+</div>
+<!-- View & Sort Controls -->
+<div class="flex items-center gap-sm">
+<div class="flex items-center bg-surface-container/50 backdrop-blur-md border border-white/10 rounded-lg p-xs">
+<button class="p-sm rounded bg-surface/80 text-primary shadow-sm transition-colors">
+<span class="material-symbols-outlined">grid_view</span>
+</button>
+<button class="p-sm rounded text-on-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined">format_list_bulleted</span>
+</button>
+</div>
+<button class="flex items-center gap-xs px-md py-sm bg-surface-container/50 border border-white/10 rounded-lg text-on-surface font-label-sm text-label-sm hover:bg-white/5 transition-colors">
+<span class="material-symbols-outlined text-[18px]">sort</span>
+                        Newest First
+                    </button>
+</div>
+</div>
+<!-- Filter Chips (AI Action Chips style) -->
+<div class="flex flex-wrap gap-sm mb-lg">
+<button class="px-md py-sm rounded-full font-label-sm text-label-sm bg-secondary/15 text-secondary border border-secondary/30 transition-colors">
+                    All Files
+                </button>
+<button class="px-md py-sm rounded-full font-label-sm text-label-sm bg-surface-container/50 text-on-surface-variant border border-white/10 hover:bg-white/5 hover:text-on-surface transition-colors">
+                    Transcripts
+                </button>
+<button class="px-md py-sm rounded-full font-label-sm text-label-sm bg-surface-container/50 text-on-surface-variant border border-white/10 hover:bg-white/5 hover:text-on-surface transition-colors">
+                    Generations
+                </button>
+<button class="px-md py-sm rounded-full font-label-sm text-label-sm bg-surface-container/50 text-on-surface-variant border border-white/10 hover:bg-white/5 hover:text-on-surface transition-colors">
+                    Media
+                </button>
+</div>
+<!-- Bento Grid: Recent Visual Activity -->
+<h3 class="font-h3 text-h3 text-on-surface mb-md mt-xl flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary">auto_awesome</span>
+                Recent Visuals
+            </h3>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-md mb-xl">
+<!-- Bento Item 1 (Large Image) -->
+<div class="md:col-span-2 group relative h-64 rounded-xl overflow-hidden bg-surface-container border border-white/10 backdrop-blur-md">
+<img class="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-500" data-alt="A striking digital installation art piece featuring glowing, generative geometric shapes suspended in a vast, minimalist gallery space. The artwork relies on a sophisticated palette of deep blacks and pristine whites, punctuated by intense accents of electric violet and cyan. The mood is serene yet technologically advanced, fitting perfectly within a dark mode UI glassmorphic card." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7BwBOXIxQxY_gWsSlfzYLhp07Z26bWtAGwqrGHS8ZbtOW4Vc9Ot8bf_izSqRsk3vi_0iGH0VqcSuKJxqt2mknYpoQ5VNTAHbKMPQi8CrMRlhK-qbkfsFWMMk4wnHctM2DVElJz8akTQZ-OJJbfwuTeTnjRVtOo5o32xcrZXzX1owkdaFKD-eRWWJ8oc4CSRL1oOO92d8lJuHYB6HhdZHk_bsAucz1r0027q3hr_xTBbfcybHpcGMGdS_awHL8Zwb8-SvCw2Xe__E"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent"></div>
+<div class="absolute bottom-0 left-0 w-full p-md flex items-end justify-between">
+<div>
+<span class="inline-block px-sm py-xs bg-black/50 backdrop-blur-md border border-white/10 rounded font-label-sm text-label-sm text-secondary mb-xs">Midjourney Gen</span>
+<h4 class="font-h3 text-h3 text-on-surface leading-tight mb-xs">Abstract Cyber Space</h4>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">Today, 10:42 AM • 4.2 MB</p>
+</div>
+<div class="flex gap-xs opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-sm bg-white/10 backdrop-blur-md rounded-full text-on-surface hover:text-secondary hover:bg-white/20 transition-colors">
+<span class="material-symbols-outlined text-[20px]">download</span>
+</button>
+<button class="p-sm bg-white/10 backdrop-blur-md rounded-full text-on-surface hover:text-error hover:bg-error/20 transition-colors">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Bento Item 2 (Square) -->
+<div class="group relative h-64 rounded-xl overflow-hidden bg-surface-container border border-white/10 backdrop-blur-md">
+<img class="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-500" data-alt="A vivid abstract 3D rendering of swirling liquid metal in neon cyan and deep purple hues. The lighting creates bright specular highlights against a totally black void background. The image serves as an artistic asset within a dark, premium digital workspace interface, showcasing high-resolution AI generation capabilities." src="https://lh3.googleusercontent.com/aida-public/AB6AXuASotPEPbLWEIV1w5CUlNo4zpdTWtuVa23nPnxGPD9S8yzAAWoC8ljPuUu6LD8FZCUo0gXxMylu1-DqFQo0bJMnw5-6cFC3R071JSVgrwrA0Vx_9kfzLa9kxGDJXO8RxtbAEKeSveEIplutHgRviV1gkWUvJW-rxpEgke5DfXL2y0waMvZSY3G5TCN24CMIz2mZs2CtGfNDkwF1eZaZsKF1pIpfnLHiSQpyW9g65C9JTgBp_sj9xDkUNU4NuOfcJeIgUAd7T-xIkv4"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent"></div>
+<div class="absolute bottom-0 left-0 w-full p-md">
+<span class="inline-block px-sm py-xs bg-black/50 backdrop-blur-md border border-white/10 rounded font-label-sm text-label-sm text-primary mb-xs">DALL-E 3</span>
+<h4 class="font-body-md text-body-md font-bold text-on-surface truncate">Liquid Metal Concept</h4>
+<div class="flex items-center justify-between mt-sm">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Yesterday • 1.1 MB</p>
+<button class="text-secondary hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- List View: Documents & Transcripts -->
+<h3 class="font-h3 text-h3 text-on-surface mb-md mt-xl flex items-center gap-sm">
+<span class="material-symbols-outlined text-secondary">description</span>
+                Documents &amp; Transcripts
+            </h3>
+<div class="flex flex-col gap-sm">
+<!-- List Item 1 -->
+<div class="group flex flex-col md:flex-row md:items-center justify-between p-md bg-surface-container/30 backdrop-blur-md border border-white/5 rounded-xl hover:bg-surface-container/60 hover:border-white/10 transition-all duration-200">
+<!-- Left: Icon & Info -->
+<div class="flex items-center gap-md mb-md md:mb-0">
+<div class="w-12 h-12 rounded-lg bg-secondary/10 flex items-center justify-center border border-secondary/20 shrink-0">
+<span class="material-symbols-outlined text-secondary">subtitles</span>
+</div>
+<div>
+<h4 class="font-body-md text-body-md font-semibold text-on-surface group-hover:text-secondary transition-colors">Lex Fridman Podcast #402 Transcript</h4>
+<div class="flex items-center gap-sm font-label-sm text-label-sm text-on-surface-variant mt-xs">
+<span class="px-xs py-[2px] bg-white/5 rounded">YT Transcript</span>
+<span>•</span>
+<span>2 hours ago</span>
+</div>
+</div>
+</div>
+<!-- Right: Metadata & Actions -->
+<div class="flex items-center justify-between md:justify-end w-full md:w-auto gap-lg">
+<div class="hidden md:flex flex-col items-end mr-md font-label-sm text-label-sm text-on-surface-variant">
+<span>124 KB</span>
+<span>Source: YouTube</span>
+</div>
+<div class="flex items-center gap-xs">
+<button class="p-sm rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors" title="Download">
+<span class="material-symbols-outlined">download</span>
+</button>
+<button class="p-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors" title="Share">
+<span class="material-symbols-outlined">share</span>
+</button>
+<button class="p-sm rounded-lg text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors" title="Delete">
+<span class="material-symbols-outlined">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- List Item 2 -->
+<div class="group flex flex-col md:flex-row md:items-center justify-between p-md bg-surface-container/30 backdrop-blur-md border border-white/5 rounded-xl hover:bg-surface-container/60 hover:border-white/10 transition-all duration-200">
+<div class="flex items-center gap-md mb-md md:mb-0">
+<div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0">
+<span class="material-symbols-outlined text-primary">chat</span>
+</div>
+<div>
+<h4 class="font-body-md text-body-md font-semibold text-on-surface group-hover:text-primary transition-colors">Q3 Marketing Strategy Brainstorm</h4>
+<div class="flex items-center gap-sm font-label-sm text-label-sm text-on-surface-variant mt-xs">
+<span class="px-xs py-[2px] bg-white/5 rounded">AI Chat</span>
+<span>•</span>
+<span>Yesterday</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between md:justify-end w-full md:w-auto gap-lg">
+<div class="hidden md:flex flex-col items-end mr-md font-label-sm text-label-sm text-on-surface-variant">
+<span>45 KB</span>
+<span>Source: Claude 3.5</span>
+</div>
+<div class="flex items-center gap-xs">
+<button class="p-sm rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors"><span class="material-symbols-outlined">download</span></button>
+<button class="p-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors"><span class="material-symbols-outlined">share</span></button>
+<button class="p-sm rounded-lg text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors"><span class="material-symbols-outlined">delete</span></button>
+</div>
+</div>
+</div>
+<!-- List Item 3 -->
+<div class="group flex flex-col md:flex-row md:items-center justify-between p-md bg-surface-container/30 backdrop-blur-md border border-white/5 rounded-xl hover:bg-surface-container/60 hover:border-white/10 transition-all duration-200">
+<div class="flex items-center gap-md mb-md md:mb-0">
+<div class="w-12 h-12 rounded-lg bg-tertiary/10 flex items-center justify-center border border-tertiary/20 shrink-0">
+<span class="material-symbols-outlined text-tertiary">movie</span>
+</div>
+<div>
+<h4 class="font-body-md text-body-md font-semibold text-on-surface group-hover:text-tertiary transition-colors">Product_Launch_Teaser.mp4</h4>
+<div class="flex items-center gap-sm font-label-sm text-label-sm text-on-surface-variant mt-xs">
+<span class="px-xs py-[2px] bg-white/5 rounded">Social Media</span>
+<span>•</span>
+<span>Oct 12, 2023</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between md:justify-end w-full md:w-auto gap-lg">
+<div class="hidden md:flex flex-col items-end mr-md font-label-sm text-label-sm text-on-surface-variant">
+<span>14.2 MB</span>
+<span>Source: Twitter</span>
+</div>
+<div class="flex items-center gap-xs">
+<button class="p-sm rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors"><span class="material-symbols-outlined">download</span></button>
+<button class="p-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors"><span class="material-symbols-outlined">share</span></button>
+<button class="p-sm rounded-lg text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors"><span class="material-symbols-outlined">delete</span></button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

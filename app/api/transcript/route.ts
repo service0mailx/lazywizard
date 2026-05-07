@@ -18,6 +18,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { url } = body;
 
+    if (!url) {
+      return NextResponse.json({ error: "URL is required" }, { status: 400 });
+    }
+
     const headers: Record<string, string> = {
       Authorization: generateSignature(),
       "package-id": "starnest.aichat.aichatbot.assistant",
@@ -35,21 +39,44 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(payload),
     });
 
-    const data = await res.json();
+    const responseText = await res.text();
+    let data: any = {};
+    try {
+      data = JSON.parse(responseText);
+    } catch (e) {
+      return NextResponse.json(
+        { error: "Invalid response from backend", raw: responseText },
+        { status: 502 }
+      );
+    }
+
+    if (!res.ok) {
+      return NextResponse.json(
+        { error: data.message || data.error || `Backend error: ${res.status}`, raw: data },
+        { status: res.status }
+      );
+    }
 
     let transcript = "";
-    if (data.transcript) {
+    if (typeof data === "string") {
+      transcript = data;
+    } else if (data.transcript) {
       transcript = data.transcript;
     } else if (data.data?.transcript) {
       transcript = data.data.transcript;
     } else if (data.output) {
       transcript = data.output;
+    } else if (data.data) {
+      transcript = JSON.stringify(data.data, null, 2);
+    } else {
+      transcript = JSON.stringify(data, null, 2);
     }
 
     return NextResponse.json({ transcript, raw: data });
-  } catch (error) {
+  } catch (error: any) {
+    console.error("Transcript API error:", error);
     return NextResponse.json(
-      { error: "Failed to fetch transcript" },
+      { error: error.message || "Failed to fetch transcript" },
       { status: 500 }
     );
   }

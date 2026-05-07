@@ -3,8 +3,6 @@
 import { motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { User, Bot } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { CodeBlock } from "./CodeBlock";
 import type { Message } from "../hooks/useChat";
 
@@ -21,28 +19,31 @@ export function ChatMessage({ message, index }: ChatMessageProps) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: index * 0.05 }}
-      className={`flex gap-3 px-4 py-6 ${
-        isUser ? "bg-transparent" : "bg-secondary/30"
+      className={`flex gap-4 px-6 py-5 ${
+        isUser ? "bg-transparent" : "bg-surface-container/30"
       }`}
     >
-      <Avatar className={`h-8 w-8 shrink-0 ${isUser ? "bg-primary" : "bg-accent"}`}>
-        <AvatarFallback>
-          {isUser ? (
-            <User className="h-4 w-4 text-primary-foreground" />
-          ) : (
-            <Bot className="h-4 w-4 text-accent-foreground" />
-          )}
-        </AvatarFallback>
-      </Avatar>
+      <div
+        className={`h-9 w-9 rounded-xl shrink-0 flex items-center justify-center ${
+          isUser
+            ? "bg-primary text-on-primary"
+            : "bg-secondary/20 text-secondary border border-secondary/20"
+        }`}
+      >
+        <span className="material-symbols-outlined text-[20px]">
+          {isUser ? "person" : "smart_toy"}
+        </span>
+      </div>
 
       <div className="flex-1 space-y-2 min-w-0">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold">
+          <span className="text-sm font-semibold text-on-surface">
             {isUser ? "You" : "Assistant"}
           </span>
           {message.isStreaming && (
-            <span className="text-xs text-muted-foreground animate-pulse">
-              typing...
+            <span className="text-xs text-secondary animate-pulse flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+              typing
             </span>
           )}
         </div>
@@ -78,7 +79,7 @@ export function ChatMessage({ message, index }: ChatMessageProps) {
           <img
             src={message.imageUrl}
             alt="Generated"
-            className="rounded-lg max-w-md w-full border border-border"
+            className="rounded-lg max-w-md w-full border border-white/10"
           />
         )}
       </div>
