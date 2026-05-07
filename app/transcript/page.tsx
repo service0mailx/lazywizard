@@ -2,13 +2,24 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Sidebar } from "../components/Sidebar";
+import { Layout } from "../components/Layout";
+
+type SourceType = "youtube" | "facebook" | "direct";
+
+const sources: { id: SourceType; label: string; icon: string; placeholder: string }[] = [
+  { id: "youtube", label: "YouTube", icon: "play_circle", placeholder: "https://youtube.com/watch?v=..." },
+  { id: "facebook", label: "Facebook", icon: "public", placeholder: "https://facebook.com/..." },
+  { id: "direct", label: "Direct Link", icon: "music_note", placeholder: "https://example.com/video.mp4" },
+];
 
 export default function TranscriptPage() {
   const [url, setUrl] = useState("");
   const [transcript, setTranscript] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [source, setSource] = useState<SourceType>("youtube");
+
+  const activeSource = sources.find((s) => s.id === source)!;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,102 +48,189 @@ export default function TranscriptPage() {
   };
 
   return (
-    <div className="min-h-screen flex bg-background">
-      <Sidebar />
+    <Layout title="Media Transcript">
+      <div className="flex-1 overflow-auto p-4 md:p-6">
+        <div className="max-w-5xl mx-auto">
+          <header className="mb-4 md:mb-6">
+            <h1 className="font-[family-name:var(--font-space-grotesk)] text-2xl md:text-4xl font-bold text-on-surface mb-2 flex items-center gap-3">
+              <span className="material-symbols-outlined text-primary text-3xl md:text-4xl" style={{ fontVariationSettings: "'FILL' 1" }}>
+                graphic_eq
+              </span>
+              Media Transcription
+            </h1>
+            <p className="text-base md:text-lg text-on-surface-variant max-w-2xl">
+              Extract high-accuracy transcripts from YouTube, Facebook, or direct media links using advanced AI processing.
+            </p>
+          </header>
 
-      <div className="flex-1 flex flex-col min-w-0 md:ml-64">
-        <header className="border-b border-white/10 px-6 py-4 flex items-center justify-center glass-panel sticky top-0 z-30">
-          <h1 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
-            YouTube Transcript
-          </h1>
-        </header>
-
-        <main className="flex-1 overflow-auto p-6">
-          <div className="max-w-3xl mx-auto">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="glass-panel rounded-xl p-6 mb-6"
-            >
-              <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 rounded-lg bg-secondary/10 border border-secondary/20 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-secondary text-2xl">description</span>
-                </div>
-                <div>
-                  <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
-                    Extract Transcript
-                  </h2>
-                  <p className="text-sm text-on-surface-variant">
-                    Paste a YouTube URL to extract the transcript.
-                  </p>
-                </div>
-              </div>
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    className="w-full bg-surface-container-low border border-white/10 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:border-secondary focus:shadow-[0_0_15px_rgba(93,230,255,0.2)] transition-all outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading || !url.trim()}
-                  className="w-full py-3 px-4 rounded-lg bg-secondary text-on-secondary font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {loading ? (
-                    <>
-                      <span className="animate-spin">⟳</span>
-                      Extracting...
-                    </>
-                  ) : (
-                    <>
-                      <span className="material-symbols-outlined">description</span>
-                      Extract Transcript
-                    </>
-                  )}
-                </button>
-              </form>
-            </motion.div>
-
-            {error && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="glass-panel rounded-xl p-4 border-l-4 border-destructive mb-6"
-              >
-                <p className="text-destructive">{error}</p>
-              </motion.div>
-            )}
-
-            {transcript && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
+            {/* Left: Input & Controls */}
+            <div className="lg:col-span-5 flex flex-col gap-4">
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="glass-panel rounded-xl p-6"
+                className="glass-panel rounded-xl p-5 md:p-6"
               >
-                <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-4">
-                  <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface">
-                    Transcript
-                  </h3>
-                  <button
-                    onClick={() => navigator.clipboard.writeText(transcript)}
-                    className="text-secondary text-sm font-semibold hover:underline"
-                  >
-                    Copy
-                  </button>
+                <h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface mb-4 flex items-center gap-2 border-b border-white/10 pb-3">
+                  <span className="material-symbols-outlined text-secondary">link</span>
+                  Source Configuration
+                </h2>
+
+                {/* Source tabs */}
+                <div className="grid grid-cols-3 gap-2 mb-4">
+                  {sources.map((s) => (
+                    <button
+                      key={s.id}
+                      onClick={() => { setSource(s.id); setUrl(""); setTranscript(""); setError(""); }}
+                      className={`rounded-lg border p-3 flex flex-col items-center gap-1 transition-all ${
+                        source === s.id
+                          ? "border-secondary bg-secondary/10 text-secondary"
+                          : "border-outline-variant text-on-surface-variant hover:bg-white/5"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>{s.icon}</span>
+                      <span className="text-[13px] font-semibold">{s.label}</span>
+                    </button>
+                  ))}
                 </div>
-                <pre className="whitespace-pre-wrap text-sm text-on-surface-variant leading-relaxed max-h-[60vh] overflow-auto">
-                  {transcript}
-                </pre>
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="relative">
+                    <span className="material-symbols-outlined text-outline absolute left-3 top-1/2 -translate-y-1/2">link</span>
+                    <input
+                      type="text"
+                      value={url}
+                      onChange={(e) => setUrl(e.target.value)}
+                      placeholder={activeSource.placeholder}
+                      className="w-full bg-surface-container-low border border-outline-variant rounded-lg py-3 pl-10 pr-4 text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary/50 transition-all placeholder:text-outline"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] font-semibold text-on-surface-variant uppercase tracking-wider">AI Model Options</span>
+                    <span className="bg-secondary/15 text-secondary border border-secondary/30 px-2 py-1 rounded-full text-[10px] font-semibold flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[12px] animate-pulse">bolt</span>
+                      Fast
+                    </span>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading || !url.trim()}
+                    className="w-full py-3 px-4 rounded-lg bg-primary text-on-primary font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(208,188,255,0.2)] hover:shadow-[0_0_25px_rgba(208,188,255,0.4)] active:scale-95"
+                  >
+                    {loading ? (
+                      <span className="flex items-center gap-2">
+                        <span className="animate-spin">⟳</span>
+                        Transcribing...
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-2">
+                        <span className="material-symbols-outlined">auto_awesome</span>
+                        Start Transcription
+                      </span>
+                    )}
+                  </button>
+                </form>
               </motion.div>
-            )}
+
+              {/* Status card */}
+              <div className="glass-panel rounded-xl p-4 relative overflow-hidden">
+                <div className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.25)_50%)] bg-[length:100%_4px] pointer-events-none opacity-20 z-0" />
+                <h3 className="text-[13px] font-semibold text-on-surface-variant uppercase tracking-wider z-10 flex items-center gap-1 mb-3">
+                  <span className="material-symbols-outlined text-sm">memory</span>
+                  Processing Engine Status
+                </h3>
+                <div className="flex items-center justify-between z-10">
+                  <span className="text-on-surface">{loading ? "Processing..." : "System Idle"}</span>
+                  <div className="flex items-center gap-1">
+                    <span className={`w-2 h-2 rounded-full ${loading ? "bg-secondary animate-pulse" : "bg-outline"}`} />
+                    <span className="text-[13px] font-semibold text-on-surface-variant">{loading ? "Running" : "0%"}</span>
+                  </div>
+                </div>
+                <div className="w-full h-1 bg-surface-container-highest rounded-full overflow-hidden z-10 mt-2">
+                  <div className={`h-full bg-secondary rounded-full transition-all duration-500 ${loading ? "w-full animate-pulse" : "w-0"}`} />
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Output */}
+            <div className="lg:col-span-7 flex flex-col min-h-[400px] md:min-h-[500px]">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
+                className="glass-panel rounded-xl flex flex-col flex-1 relative overflow-hidden"
+              >
+                <div className="p-4 border-b border-white/5 flex items-center justify-between bg-surface-container/80">
+                  <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-primary">notes</span>
+                    <h3 className="font-[family-name:var(--font-space-grotesk)] text-base font-semibold text-on-surface">
+                      Transcript Output
+                    </h3>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => transcript && navigator.clipboard.writeText(transcript)}
+                      disabled={!transcript}
+                      className="p-1.5 text-on-surface-variant hover:text-secondary hover:bg-secondary/10 rounded transition-colors disabled:opacity-30"
+                      title="Copy to Clipboard"
+                    >
+                      <span className="material-symbols-outlined text-sm">content_copy</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (!transcript) return;
+                        const blob = new Blob([transcript], { type: "text/plain" });
+                        const a = document.createElement("a");
+                        a.href = URL.createObjectURL(blob);
+                        a.download = "transcript.txt";
+                        a.click();
+                      }}
+                      disabled={!transcript}
+                      className="p-1.5 text-on-surface-variant hover:text-secondary hover:bg-secondary/10 rounded transition-colors disabled:opacity-30"
+                      title="Export as TXT"
+                    >
+                      <span className="material-symbols-outlined text-sm">download</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex-1 p-4 md:p-6 overflow-auto">
+                  {transcript ? (
+                    <pre className="whitespace-pre-wrap text-sm text-on-surface-variant leading-relaxed">
+                      {transcript}
+                    </pre>
+                  ) : error ? (
+                    <div className="flex flex-col items-center justify-center text-center h-full">
+                      <div className="w-16 h-16 rounded-full bg-destructive/10 border border-destructive/20 flex items-center justify-center mb-3">
+                        <span className="material-symbols-outlined text-3xl text-destructive">error</span>
+                      </div>
+                      <h4 className="text-on-surface mb-1">Transcription Failed</h4>
+                      <p className="text-on-surface-variant text-sm max-w-sm">{error}</p>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center text-center h-full">
+                      <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-surface-container-highest flex items-center justify-center mb-4 border border-white/5 relative">
+                        <div className="absolute inset-0 rounded-full border border-primary/20 animate-[spin_4s_linear_infinite]" />
+                        <span className="material-symbols-outlined text-3xl md:text-4xl text-on-surface-variant/50">subtitles_off</span>
+                      </div>
+                      <h4 className="font-[family-name:var(--font-space-grotesk)] text-lg text-on-surface mb-1">
+                        Awaiting Media Payload
+                      </h4>
+                      <p className="text-on-surface-variant max-w-sm text-sm px-4">
+                        Paste a valid URL in the configuration panel and initialize the transcription engine to generate text here.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+              </motion.div>
+            </div>
           </div>
-        </main>
+        </div>
       </div>
-    </div>
+    </Layout>
   );
 }

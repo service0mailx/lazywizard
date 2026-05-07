@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState, Suspense } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sidebar } from "../components/Sidebar";
+import { Layout } from "../components/Layout";
 import { ChatMessage } from "../components/ChatMessage";
 import { MessageInput } from "../components/MessageInput";
 import { TypingIndicator } from "../components/TypingIndicator";
@@ -226,24 +226,16 @@ function ChatContent() {
   };
 
   return (
-    <div className="min-h-screen flex bg-background">
-      <Sidebar onNewChat={handleNewChat} />
-
-      <div className="flex-1 flex flex-col min-w-0 md:ml-64">
-        <header className="border-b border-white/10 px-6 py-4 flex items-center justify-center glass-panel sticky top-0 z-30">
-          <h1 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface truncate">
-            AI Chat
-          </h1>
-        </header>
-
+    <Layout onNewChat={handleNewChat} title="AI Chat">
+      <div className="flex-1 flex flex-col min-w-0 h-[calc(100vh-60px)]">
         <ScrollArea className="flex-1">
-          <div className="max-w-3xl mx-auto">
+          <div className="max-w-3xl mx-auto px-4">
             {messages.length === 0 && (
-              <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
+              <div className="flex flex-col items-center justify-center min-h-[50vh] text-center px-4">
                 <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-6">
                   <span className="material-symbols-outlined text-primary text-4xl">forum</span>
                 </div>
-                <h2 className="font-[family-name:var(--font-space-grotesk)] text-3xl font-bold text-on-surface mb-3">
+                <h2 className="font-[family-name:var(--font-space-grotesk)] text-2xl md:text-3xl font-bold text-on-surface mb-3">
                   Welcome to AI Chat
                 </h2>
                 <p className="text-on-surface-variant max-w-md text-base">
@@ -267,7 +259,7 @@ function ChatContent() {
 
         <MessageInput onSend={handleSend} isLoading={isLoading} />
       </div>
-    </div>
+    </Layout>
   );
 }
 
