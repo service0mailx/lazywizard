@@ -22,8 +22,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
+    // Validate file size (50 MB max)
+    const MAX_SIZE = 50 * 1024 * 1024;
+    if (file.size > MAX_SIZE) {
+      return NextResponse.json(
+        { error: "File too large. Maximum size is 50 MB." },
+        { status: 413 }
+      );
+    }
+
+    // Read file into buffer to safely proxy across FormData boundaries
+    const arrayBuffer = await file.arrayBuffer();
+    const blob = new Blob([arrayBuffer], { type: file.type || "application/octet-stream" });
+
     const apiFormData = new FormData();
-    apiFormData.append("file", file);
+    apiFormData.append("file", blob, file.name);
 
     const headers: Record<string, string> = {
       Authorization: generateSignature(),

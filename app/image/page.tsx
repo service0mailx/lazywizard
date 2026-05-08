@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
 import { isExpired } from "../hooks/useSessionStore";
+import { useActivityStore } from "../hooks/useActivityStore";
 
 interface ImageSession {
   imageUrl: string;
@@ -58,6 +59,7 @@ export default function ImagePage() {
   const [error, setError] = useState("");
   const [downloaded, setDownloaded] = useState(false);
   const [remaining, setRemaining] = useState(-1);
+  const { addActivity } = useActivityStore();
 
   // Restore from sessionStorage on mount
   useEffect(() => {
@@ -109,6 +111,7 @@ export default function ImagePage() {
         setError(data.error || `Backend error: ${res.status}`);
       } else if (data.imageUrl) {
         setImageUrl(data.imageUrl);
+        addActivity({ type: "image", label: `Generated: ${prompt.trim().slice(0, 50)}`, tag: "Image" });
         const session: ImageSession = {
           imageUrl: data.imageUrl,
           createdAt: Date.now(),

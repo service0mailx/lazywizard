@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
+import { useActivityStore } from "../hooks/useActivityStore";
 
 export default function DownloaderPage() {
   const [url, setUrl] = useState("");
   const [result, setResult] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const { addActivity } = useActivityStore();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,6 +30,7 @@ export default function DownloaderPage() {
         setError(data.error || `Backend error: ${res.status}`);
       } else {
         setResult(data.results || JSON.stringify(data, null, 2));
+        addActivity({ type: "download", label: `Download: ${url.trim().slice(0, 50)}`, tag: "Media" });
       }
     } catch (e: any) {
       setError(e.message || "Failed to process request");

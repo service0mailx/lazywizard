@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
+import { useActivityStore } from "../hooks/useActivityStore";
 
 type SourceType = "youtube" | "facebook" | "direct";
 
@@ -18,6 +19,7 @@ export default function TranscriptPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [source, setSource] = useState<SourceType>("youtube");
+  const { addActivity } = useActivityStore();
 
   const activeSource = sources.find((s) => s.id === source)!;
 
@@ -39,6 +41,7 @@ export default function TranscriptPage() {
         setError(data.error || `Backend error: ${res.status}`);
       } else {
         setTranscript(data.transcript || JSON.stringify(data, null, 2));
+        addActivity({ type: "transcript", label: `Transcript: ${url.trim().slice(0, 50)}`, tag: source === "youtube" ? "YouTube" : source === "facebook" ? "Facebook" : "Media" });
       }
     } catch (e: any) {
       setError(e.message || "Failed to fetch transcript");

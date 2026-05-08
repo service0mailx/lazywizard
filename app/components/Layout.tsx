@@ -66,7 +66,9 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
             } transition-transform md:static md:translate-x-0`}
           >
             <div className="flex items-center gap-3 p-6">
-              <Logo className="w-8 h-8" />
+              <Link href="/" className="cursor-pointer" aria-label="Go to dashboard">
+                <Logo className="w-8 h-8" />
+              </Link>
               <span className="font-[family-name:var(--font-space-grotesk)] text-2xl font-bold text-primary tracking-tight">
                 AI Utility
               </span>
@@ -156,12 +158,12 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
         {/* Top header — always visible, with mobile hamburger space */}
         <header className="fixed top-0 left-0 w-full z-30 flex items-center justify-between px-4 py-3 bg-surface/80 backdrop-blur-lg border-b border-white/10 shadow-lg shadow-primary/5 md:pl-[280px]">
           <div className="flex items-center gap-3 ml-12 md:ml-0">
-            <div className="flex items-center gap-2 md:hidden">
+            <Link href="/" className="flex items-center gap-2 md:hidden cursor-pointer" aria-label="Go to dashboard">
               <Logo className="w-6 h-6" />
               <span className="font-[family-name:var(--font-space-grotesk)] text-xl font-bold tracking-tight text-primary">
                 AIVault
               </span>
-            </div>
+            </Link>
             {title && (
               <span className="hidden md:block font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface truncate">
                 {title}

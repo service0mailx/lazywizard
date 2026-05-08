@@ -3,13 +3,17 @@
 import { useState, useRef, KeyboardEvent } from "react";
 
 interface MessageInputProps {
-  onSend: (message: string, type?: string) => void;
+  onSend: (message: string) => void;
+  onAction?: (action: string, payload?: any) => void;
   isLoading: boolean;
 }
 
-export function MessageInput({ onSend, isLoading }: MessageInputProps) {
+export function MessageInput({ onSend, onAction, isLoading }: MessageInputProps) {
   const [input, setInput] = useState("");
+  const [searchMode, setSearchMode] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = () => {
     if (!input.trim() || isLoading) return;
@@ -35,22 +39,68 @@ export function MessageInput({ onSend, isLoading }: MessageInputProps) {
     }
   };
 
+  const handleSearchSubmit = () => {
+    if (!searchQuery.trim()) return;
+    onAction?.("search", searchQuery.trim());
+    setSearchMode(false);
+    setSearchQuery("");
+  };
+
   const actionButtons = [
     { type: "image", icon: "image", label: "Image" },
     { type: "upload", icon: "upload", label: "Upload" },
     { type: "search", icon: "search", label: "Search" },
-    { type: "youtube", icon: "movie", label: "YouTube" },
+    { type: "youtube", icon: "movie", label: "Media" },
   ];
 
   return (
     <div className="border-t border-white/10 bg-surface-container/60 backdrop-blur-lg px-6 py-4">
       <div className="mx-auto max-w-3xl">
+        {/* Inline search input */}
+        {searchMode && (
+          <div className="mb-3 flex items-center gap-2 rounded-xl border border-secondary/30 bg-secondary-container/10 px-3 py-2">
+            <span className="material-symbols-outlined text-secondary text-[20px]">search</span>
+            <input
+              autoFocus
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleSearchSubmit()}
+              placeholder="Search the web..."
+              className="flex-1 bg-transparent text-on-surface placeholder:text-outline-variant text-sm outline-none"
+            />
+            <button
+              onClick={handleSearchSubmit}
+              disabled={!searchQuery.trim() || isLoading}
+              className="px-3 py-1 rounded-lg bg-secondary text-on-secondary text-xs font-semibold hover:opacity-90 disabled:opacity-40 transition-opacity"
+            >
+              Search
+            </button>
+            <button
+              onClick={() => { setSearchMode(false); setSearchQuery(""); }}
+              className="p-1 rounded hover:bg-white/5 text-on-surface-variant"
+            >
+              <span className="material-symbols-outlined text-[18px]">close</span>
+            </button>
+          </div>
+        )}
+
         <div className="relative flex items-end gap-3 rounded-2xl border border-white/10 bg-surface-container-low/80 p-2 focus-within:border-secondary focus-within:shadow-[0_0_15px_rgba(93,230,255,0.2)] transition-all duration-300">
           <div className="flex gap-1 shrink-0">
             {actionButtons.map((btn) => (
               <button
                 key={btn.type}
-                onClick={() => onSend("", btn.type)}
+                onClick={() => {
+                  if (btn.type === "image") {
+                    onAction?.("navigate", "/image");
+                  } else if (btn.type === "youtube") {
+                    onAction?.("navigate", "/transcript");
+                  } else if (btn.type === "search") {
+                    setSearchMode(true);
+                  } else if (btn.type === "upload") {
+                    fileInputRef.current?.click();
+                  }
+                }}
                 disabled={isLoading}
                 className="h-9 w-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors disabled:opacity-50"
                 title={btn.label}
@@ -59,6 +109,21 @@ export function MessageInput({ onSend, isLoading }: MessageInputProps) {
               </button>
             ))}
           </div>
+
+          {/* Hidden file input */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                onAction?.("upload", file);
+              }
+              // Reset so same file can be selected again
+              if (fileInputRef.current) fileInputRef.current.value = "";
+            }}
+          />
 
           <textarea
             ref={textareaRef}

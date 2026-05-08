@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Layout } from "./components/Layout";
+import { useActivityStore, formatTimeAgo, activityIconMap } from "./hooks/useActivityStore";
 
 const tools = [
   {
@@ -41,14 +42,10 @@ const tools = [
   },
 ];
 
-const recentActivity = [
-  { icon: "description", label: "Summarized: AI Keynote 2024", time: "2 mins ago", tag: "Media Transcript" },
-  { icon: "download", label: "Downloaded: tech_broll_01.mp4", time: "15 mins ago", tag: "Video" },
-];
-
 export default function Dashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
+  const { activities, clearActivities } = useActivityStore();
 
   const handleSearch = () => {
     if (searchQuery.trim()) {
@@ -110,13 +107,18 @@ export default function Dashboard() {
             transition={{ delay: 0.3 }}
             className="flex flex-wrap justify-center gap-2 mt-5 md:mt-6 px-2"
           >
-            {["Summarize Text", "Extract Audio", "Generate Image"].map((chip) => (
-              <span
-                key={chip}
+            {[
+              { label: "Summarize Text", href: "/transcript" },
+              { label: "Extract Audio", href: "/transcript" },
+              { label: "Generate Image", href: "/image" },
+            ].map((chip) => (
+              <button
+                key={chip.label}
+                onClick={() => router.push(chip.href)}
                 className="px-3 md:px-4 py-1 rounded-full bg-secondary/15 border border-secondary/30 text-secondary text-[13px] font-semibold cursor-pointer hover:bg-secondary/25 transition-colors"
               >
-                {chip}
-              </span>
+                {chip.label}
+              </button>
             ))}
           </motion.div>
         </section>
@@ -159,26 +161,47 @@ export default function Dashboard() {
               <h3 className="font-[family-name:var(--font-space-grotesk)] text-xl md:text-2xl font-semibold text-on-surface">
                 Recent Activity
               </h3>
-              <button className="text-secondary text-[13px] font-semibold hover:underline">
-                View All
-              </button>
+              {activities.length > 0 && (
+                <button
+                  onClick={clearActivities}
+                  className="text-secondary text-[13px] font-semibold hover:underline"
+                >
+                  Clear All
+                </button>
+              )}
             </div>
-            <ul className="flex flex-col gap-2">
-              {recentActivity.map((item, i) => (
-                <li key={i} className="flex items-center justify-between p-2 hover:bg-white/5 rounded-lg transition-colors cursor-pointer gap-3">
-                  <div className="flex items-center gap-3 md:gap-4 min-w-0">
-                    <span className="material-symbols-outlined text-outline-variant shrink-0">{item.icon}</span>
-                    <div className="min-w-0">
-                      <p className="text-sm md:text-base text-on-surface truncate">{item.label}</p>
-                      <p className="text-[13px] font-semibold text-on-surface-variant">{item.time}</p>
-                    </div>
-                  </div>
-                  <span className="px-2 py-1 bg-surface-container-highest rounded text-xs text-on-surface-variant shrink-0">
-                    {item.tag}
-                  </span>
-                </li>
-              ))}
-            </ul>
+
+            {activities.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 text-center">
+                <span className="material-symbols-outlined text-4xl text-outline-variant/50 mb-3">history</span>
+                <p className="text-on-surface-variant text-sm">No recent activity yet.</p>
+                <p className="text-on-surface-variant/60 text-xs mt-1">Your actions will appear here.</p>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {activities.slice(0, 6).map((item) => (
+                  <Link key={item.id} href={
+                    item.type === "image" ? "/image" :
+                    item.type === "transcript" ? "/transcript" :
+                    item.type === "download" ? "/downloader" :
+                    item.type === "chat" || item.type === "search" || item.type === "upload" ? "/chat" : "/"
+                  }>
+                    <li className="flex items-center justify-between p-2 hover:bg-white/5 rounded-lg transition-colors cursor-pointer gap-3">
+                      <div className="flex items-center gap-3 md:gap-4 min-w-0">
+                        <span className="material-symbols-outlined text-outline-variant shrink-0">{activityIconMap[item.type] || "history"}</span>
+                        <div className="min-w-0">
+                          <p className="text-sm md:text-base text-on-surface truncate">{item.label}</p>
+                          <p className="text-[13px] font-semibold text-on-surface-variant">{formatTimeAgo(item.timestamp)}</p>
+                        </div>
+                      </div>
+                      <span className="px-2 py-1 bg-surface-container-highest rounded text-xs text-on-surface-variant shrink-0">
+                        {item.tag}
+                      </span>
+                    </li>
+                  </Link>
+                ))}
+              </ul>
+            )}
           </div>
           <div className="glass-panel rounded-xl p-5 md:p-6 flex flex-col justify-center items-center text-center">
             <div className="w-16 h-16 rounded-full bg-secondary/10 border border-secondary/30 flex items-center justify-center mb-4 relative">

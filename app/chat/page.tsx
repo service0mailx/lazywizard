@@ -1,17 +1,21 @@
 "use client";
 
 import { useRef, useEffect, useState, Suspense } from "react";
+import { useRouter } from "next/navigation";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Layout } from "../components/Layout";
 import { ChatMessage } from "../components/ChatMessage";
 import { MessageInput } from "../components/MessageInput";
 import { TypingIndicator } from "../components/TypingIndicator";
 import { useChatStore } from "../hooks/useChat";
+import { useActivityStore } from "../hooks/useActivityStore";
 import { useSearchParams } from "next/navigation";
 
 function ChatContent() {
+  const router = useRouter();
   const { messages, isLoading, addMessage, updateMessage, setLoading } =
     useChatStore();
+  const { addActivity } = useActivityStore();
   const scrollRef = useRef<HTMLDivElement>(null);
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("q");
@@ -30,161 +34,14 @@ function ChatContent() {
     }
   }, [initialQuery]);
 
-  const handleSend = async (content: string, type?: string) => {
-    if (type === "image") {
-      const prompt = window.prompt("Enter image prompt:");
-      if (!prompt) return;
-      const userMsg = {
-        id: Date.now().toString(),
-        role: "user" as const,
-        content: `Generate image: ${prompt}`,
-      };
-      addMessage(userMsg);
-      setLoading(true);
-
-      try {
-        const res = await fetch("/api/image", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prompt, width: 1024, height: 1024 }),
-        });
-        const data = await res.json();
-        addMessage({
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content: data.imageUrl
-            ? "Here's your generated image:"
-            : data.error || "Failed to generate image",
-          imageUrl: data.imageUrl,
-        });
-      } catch (e) {
-        addMessage({
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content: "Error generating image",
-        });
-      }
-      setLoading(false);
-      return;
-    }
-
-    if (type === "search") {
-      const query = window.prompt("Enter search query:");
-      if (!query) return;
-      const userMsg = {
-        id: Date.now().toString(),
-        role: "user" as const,
-        content: `Search: ${query}`,
-      };
-      addMessage(userMsg);
-      setLoading(true);
-
-      try {
-        const res = await fetch("/api/search", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query }),
-        });
-        const data = await res.json();
-        addMessage({
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content:
-            data.results || data.error || "Search completed but no results found",
-        });
-      } catch (e) {
-        addMessage({
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content: "Error performing search",
-        });
-      }
-      setLoading(false);
-      return;
-    }
-
-    if (type === "youtube") {
-      const url = window.prompt("Enter YouTube URL:");
-      if (!url) return;
-      const userMsg = {
-        id: Date.now().toString(),
-        role: "user" as const,
-        content: `Get transcript: ${url}`,
-      };
-      addMessage(userMsg);
-      setLoading(true);
-
-      try {
-        const res = await fetch("/api/transcript", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url }),
-        });
-        const data = await res.json();
-        addMessage({
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content: data.transcript || data.error || "No transcript found",
-        });
-      } catch (e) {
-        addMessage({
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content: "Error fetching transcript",
-        });
-      }
-      setLoading(false);
-      return;
-    }
-
-    if (type === "upload") {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.onchange = async (e) => {
-        const file = (e.target as HTMLInputElement).files?.[0];
-        if (!file) return;
-        const formData = new FormData();
-        formData.append("file", file);
-
-        const userMsg = {
-          id: Date.now().toString(),
-          role: "user" as const,
-          content: `Upload file: ${file.name}`,
-        };
-        addMessage(userMsg);
-        setLoading(true);
-
-        try {
-          const res = await fetch("/api/upload", {
-            method: "POST",
-            body: formData,
-          });
-          const data = await res.json();
-          addMessage({
-            id: (Date.now() + 1).toString(),
-            role: "assistant",
-            content:
-              data.url || data.message || data.error || "File uploaded successfully",
-          });
-        } catch (e) {
-          addMessage({
-            id: (Date.now() + 1).toString(),
-            role: "assistant",
-            content: "Error uploading file",
-          });
-        }
-        setLoading(false);
-      };
-      input.click();
-      return;
-    }
-
+  const handleSend = async (content: string) => {
     const userMsg = {
       id: Date.now().toString(),
       role: "user" as const,
       content,
     };
     addMessage(userMsg);
+    addActivity({ type: "chat", label: content.slice(0, 60), tag: "AI Chat" });
     setLoading(true);
 
     const assistantId = (Date.now() + 1).toString();
@@ -219,6 +76,85 @@ function ChatContent() {
     }
 
     setLoading(false);
+  };
+
+  const handleAction = async (action: string, payload?: any) => {
+    if (action === "navigate" && typeof payload === "string") {
+      router.push(payload);
+      return;
+    }
+
+    if (action === "search" && typeof payload === "string") {
+      const query = payload;
+      addActivity({ type: "search", label: `Search: ${query.slice(0, 60)}`, tag: "Search" });
+      const userMsg = {
+        id: Date.now().toString(),
+        role: "user" as const,
+        content: `Search: ${query}`,
+      };
+      addMessage(userMsg);
+      setLoading(true);
+
+      try {
+        const res = await fetch("/api/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query }),
+        });
+        const data = await res.json();
+        addMessage({
+          id: (Date.now() + 1).toString(),
+          role: "assistant",
+          content:
+            data.results || data.error || "Search completed but no results found",
+        });
+      } catch (e) {
+        addMessage({
+          id: (Date.now() + 1).toString(),
+          role: "assistant",
+          content: "Error performing search",
+        });
+      }
+      setLoading(false);
+      return;
+    }
+
+    if (action === "upload" && payload instanceof File) {
+      const file = payload;
+      addActivity({ type: "upload", label: `Upload: ${file.name}`, tag: "File" });
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const userMsg = {
+        id: Date.now().toString(),
+        role: "user" as const,
+        content: `Upload file: ${file.name}`,
+      };
+      addMessage(userMsg);
+      setLoading(true);
+
+      try {
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        addMessage({
+          id: (Date.now() + 1).toString(),
+          role: "assistant",
+          content:
+            data.url || data.message || data.error || "File uploaded successfully",
+        });
+      } catch (e) {
+        addMessage({
+          id: (Date.now() + 1).toString(),
+          role: "assistant",
+          content: "Error uploading file",
+        });
+      }
+      setLoading(false);
+      return;
+    }
   };
 
   const handleNewChat = () => {
@@ -257,7 +193,7 @@ function ChatContent() {
           </div>
         </ScrollArea>
 
-        <MessageInput onSend={handleSend} isLoading={isLoading} />
+        <MessageInput onSend={handleSend} onAction={handleAction} isLoading={isLoading} />
       </div>
     </Layout>
   );
