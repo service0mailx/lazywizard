@@ -31,18 +31,30 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Read file into buffer to safely proxy across FormData boundaries
+    // Read file into buffer
     const arrayBuffer = await file.arrayBuffer();
-    const blob = new Blob([arrayBuffer], { type: file.type || "application/octet-stream" });
+    const buffer = Buffer.from(arrayBuffer);
 
-    const apiFormData = new FormData();
-    apiFormData.append("file", blob, file.name);
+    // Build multipart body manually so we can control headers exactly
+    const boundary = `----FormBoundary${Date.now()}${Math.random().toString(36).slice(2, 10)}`;
+    const contentType = file.type || "application/octet-stream";
+
+    const pre = Buffer.from(
+      `--${boundary}\r\n` +
+      `Content-Disposition: form-data; name="file"; filename="${file.name}"\r\n` +
+      `Content-Type: ${contentType}\r\n\r\n`,
+      "utf-8"
+    );
+    const post = Buffer.from(`\r\n--${boundary}--\r\n`, "utf-8");
+
+    const body = Buffer.concat([pre, buffer, post]);
 
     const headers: Record<string, string> = {
       Authorization: generateSignature(),
       "package-id": "starnest.aichat.aichatbot.assistant",
       "device-id": "web-client-001",
       isUserInAdMode: "false",
+      "Content-Type": `multipart/form-data; boundary=${boundary}`,
     };
 
     const baseUrl = "https://api-aichat.starnestsolution.com";
@@ -50,7 +62,7 @@ export async function POST(request: NextRequest) {
     const res = await fetch(`${baseUrl}/api/upload`, {
       method: "POST",
       headers,
-      body: apiFormData,
+      body,
     });
 
     const responseText = await res.text();

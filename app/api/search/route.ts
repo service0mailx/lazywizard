@@ -13,6 +13,65 @@ function generateSignature(): string {
   return `Signature kid=${kid}&algorithm=sha256&timestamp=${epoch}&validity=90&userId=&value=${signatureValue}`;
 }
 
+async function doSearch(baseUrl: string, query: string) {
+  const headers: Record<string, string> = {
+    Authorization: generateSignature(),
+    "package-id": "starnest.aichat.aichatbot.assistant",
+    "device-id": "web-client-001",
+    isUserInAdMode: "false",
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  };
+
+  const payload = { query };
+
+  const res = await fetch(`${baseUrl}/api/search`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+  });
+
+  const responseText = await res.text();
+  let data: any = {};
+  try {
+    data = JSON.parse(responseText);
+  } catch (e) {
+    return {
+      ok: false,
+      status: res.status,
+      data: { error: "Invalid response from backend", raw: responseText },
+    };
+  }
+
+  if (!res.ok) {
+    return {
+      ok: false,
+      status: res.status,
+      data: { error: data.message || data.error || `Backend error: ${res.status}`, raw: data },
+    };
+  }
+
+  let results = "";
+  if (Array.isArray(data.results)) {
+    results = data.results.map((r: any) => {
+      if (typeof r === "string") return r;
+      return `${r.title || ""}\n${r.url || ""}\n${r.snippet || ""}`;
+    }).join("\n\n---\n\n");
+  } else if (data.results) {
+    results = JSON.stringify(data.results, null, 2);
+  } else if (data.data?.results) {
+    results = JSON.stringify(data.data.results, null, 2);
+  } else if (data.output) {
+    results = data.output;
+  } else if (typeof data === "string") {
+    results = data;
+  } else {
+    results = JSON.stringify(data, null, 2);
+  }
+
+  return { ok: true, data: { results, raw: data } };
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -22,60 +81,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Query is required" }, { status: 400 });
     }
 
-    const headers: Record<string, string> = {
-      Authorization: generateSignature(),
-      "package-id": "starnest.aichat.aichatbot.assistant",
-      "device-id": "web-client-001",
-      isUserInAdMode: "false",
-      "Content-Type": "application/json",
-    };
+    const primaryUrl = "https://api-aichat.starnestsolution.com";
+    const fallbackUrl = "https://api-akeyboard.starnestsolution.com";
 
-    const payload = { query };
-    const baseUrl = "https://api-aichat.starnestsolution.com";
-
-    const res = await fetch(`${baseUrl}/api/search`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-    });
-
-    const responseText = await res.text();
-    let data: any = {};
-    try {
-      data = JSON.parse(responseText);
-    } catch (e) {
-      return NextResponse.json(
-        { error: "Invalid response from backend", raw: responseText },
-        { status: 502 }
-      );
+    const primary = await doSearch(primaryUrl, query);
+    if (primary.ok) {
+      return NextResponse.json(primary.data);
     }
 
-    if (!res.ok) {
-      return NextResponse.json(
-        { error: data.message || data.error || `Backend error: ${res.status}`, raw: data },
-        { status: res.status }
-      );
+    // Fallback to secondary backend
+    const fallback = await doSearch(fallbackUrl, query);
+    if (fallback.ok) {
+      return NextResponse.json(fallback.data);
     }
 
-    let results = "";
-    if (Array.isArray(data.results)) {
-      results = data.results.map((r: any) => {
-        if (typeof r === "string") return r;
-        return `${r.title || ""}\n${r.url || ""}\n${r.snippet || ""}`;
-      }).join("\n\n---\n\n");
-    } else if (data.results) {
-      results = JSON.stringify(data.results, null, 2);
-    } else if (data.data?.results) {
-      results = JSON.stringify(data.data.results, null, 2);
-    } else if (data.output) {
-      results = data.output;
-    } else if (typeof data === "string") {
-      results = data;
-    } else {
-      results = JSON.stringify(data, null, 2);
-    }
-
-    return NextResponse.json({ results, raw: data });
+    // Both failed — return primary error
+    return NextResponse.json(primary.data, { status: primary.status });
   } catch (error: any) {
     console.error("Search API error:", error);
     return NextResponse.json(

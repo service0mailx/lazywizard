@@ -42,10 +42,21 @@ const tools = [
   },
 ];
 
+function isToday(timestamp: number): boolean {
+  const d = new Date(timestamp);
+  const now = new Date();
+  return (
+    d.getDate() === now.getDate() &&
+    d.getMonth() === now.getMonth() &&
+    d.getFullYear() === now.getFullYear()
+  );
+}
+
 export default function Dashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
   const { activities, clearActivities } = useActivityStore();
+  const tasksToday = activities.filter((a) => isToday(a.timestamp)).length;
 
   const handleSearch = () => {
     if (searchQuery.trim()) {
@@ -211,7 +222,7 @@ export default function Dashboard() {
               </span>
             </div>
             <h2 className="font-[family-name:var(--font-space-grotesk)] text-4xl md:text-5xl font-bold text-on-surface mb-1">
-              42
+              {tasksToday}
             </h2>
             <p className="text-[13px] font-semibold text-on-surface-variant uppercase tracking-widest">
               Tasks completed today
