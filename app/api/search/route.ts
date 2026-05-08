@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+import { fetchNoVerify } from "../_utils";
 
 function generateSignature(): string {
   const kid = "36ccfe00-78fc-4cab-9c5b-5460b0c78513";
@@ -23,9 +22,9 @@ async function doSearch(baseUrl: string, query: string) {
     Accept: "application/json",
   };
 
-  const payload = { query };
+  const payload = { q: query };
 
-  const res = await fetch(`${baseUrl}/api/search`, {
+  const res = await fetchNoVerify(`${baseUrl}/api/search`, {
     method: "POST",
     headers,
     body: JSON.stringify(payload),
@@ -52,10 +51,10 @@ async function doSearch(baseUrl: string, query: string) {
   }
 
   let results = "";
-  if (Array.isArray(data.results)) {
-    results = data.results.map((r: any) => {
-      if (typeof r === "string") return r;
-      return `${r.title || ""}\n${r.url || ""}\n${r.snippet || ""}`;
+  const organic = data.data?.organic || data.organic;
+  if (Array.isArray(organic)) {
+    results = organic.map((r: any) => {
+      return `${r.title || ""}\n${r.link || r.url || ""}\n${r.snippet || ""}`;
     }).join("\n\n---\n\n");
   } else if (data.results) {
     results = JSON.stringify(data.results, null, 2);

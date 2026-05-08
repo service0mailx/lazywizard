@@ -48,7 +48,7 @@ export function MessageInput({ onSend, onAction, isLoading }: MessageInputProps)
 
   const actionButtons = [
     { type: "image", icon: "image", label: "Image" },
-    { type: "upload", icon: "upload", label: "Upload" },
+    { type: "upload", icon: "upload", label: "Upload PDF" },
     { type: "search", icon: "search", label: "Search" },
     { type: "youtube", icon: "movie", label: "Media" },
   ];
@@ -114,6 +114,7 @@ export function MessageInput({ onSend, onAction, isLoading }: MessageInputProps)
           <input
             ref={fileInputRef}
             type="file"
+            accept="application/pdf"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];

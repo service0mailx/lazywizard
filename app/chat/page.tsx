@@ -103,18 +103,18 @@ function ChatContent() {
         });
         const data = await res.json();
 
-        if (!res.ok && data.error?.includes("Internal exception")) {
+        if (!res.ok) {
           addMessage({
             id: (Date.now() + 1).toString(),
             role: "assistant",
-            content: "🔍 Search is temporarily unavailable — the backend service is experiencing issues. Please try again later.",
+            content: data.error || "Search failed. Please try again.",
           });
         } else {
           addMessage({
             id: (Date.now() + 1).toString(),
             role: "assistant",
             content:
-              data.results || data.error || "Search completed but no results found",
+              data.results || "Search completed but no results found.",
           });
         }
       } catch (e) {
@@ -150,24 +150,20 @@ function ChatContent() {
         });
         const data = await res.json();
 
-        if (res.status === 404) {
+        if (!res.ok) {
           addMessage({
             id: (Date.now() + 1).toString(),
             role: "assistant",
-            content: "📤 The upload endpoint is not available on the backend. File upload is currently unsupported.",
-          });
-        } else if (!res.ok) {
-          addMessage({
-            id: (Date.now() + 1).toString(),
-            role: "assistant",
-            content: data.error || "Upload failed. The backend may only support PDF files for file search.",
+            content: data.error || "Upload failed. Only PDF files are supported.",
           });
         } else {
+          const fileUri = data.data?.fileUri || data.url || data.message;
           addMessage({
             id: (Date.now() + 1).toString(),
             role: "assistant",
-            content:
-              data.url || data.message || "File uploaded successfully",
+            content: fileUri
+              ? `📄 PDF uploaded successfully.\n\nFile URI: ${fileUri}`
+              : "File uploaded successfully.",
           });
         }
       } catch (e) {

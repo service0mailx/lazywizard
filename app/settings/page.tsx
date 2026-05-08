@@ -13,6 +13,7 @@ export default function SettingsPage() {
   const { selectedModel, setModel, clearMessages } = useChatStore();
   const { sessionTTL, setSessionTTL, siteName, setSiteName } = useSessionStore();
   const [temp, setTemp] = useState(0.7);
+  const [siteNameInput, setSiteNameInput] = useState(siteName);
 
   return (
     <Layout title="Settings">
@@ -188,8 +189,9 @@ export default function SettingsPage() {
                   <h3 className="text-sm font-semibold text-on-surface mb-3">Site Name</h3>
                   <input
                     type="text"
-                    value={siteName}
-                    onChange={(e) => setSiteName(e.target.value)}
+                    value={siteNameInput}
+                    onChange={(e) => setSiteNameInput(e.target.value)}
+                    onBlur={() => setSiteName(siteNameInput)}
                     maxLength={30}
                     className="w-full bg-surface-container-low border border-white/10 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:border-secondary focus:shadow-[0_0_15px_rgba(93,230,255,0.2)] transition-all outline-none"
                     placeholder="Enter site name..."

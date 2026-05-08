@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+import { fetchNoVerify } from "../_utils";
 
 function generateSignature(): string {
   const kid = "36ccfe00-78fc-4cab-9c5b-5460b0c78513";
@@ -20,6 +19,14 @@ export async function POST(request: NextRequest) {
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
+    }
+
+    // Backend only accepts PDFs for file search
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      return NextResponse.json(
+        { error: "Only PDF files are supported for upload." },
+        { status: 400 }
+      );
     }
 
     // Validate file size (50 MB max)
@@ -58,32 +65,38 @@ export async function POST(request: NextRequest) {
     };
 
     const baseUrl = "https://api-aichat.starnestsolution.com";
+    const fallbackUrl = "https://api-akeyboard.starnestsolution.com";
 
-    const res = await fetch(`${baseUrl}/api/upload`, {
-      method: "POST",
-      headers,
-      body,
-    });
-
-    const responseText = await res.text();
-    let data: any = {};
-    try {
-      data = JSON.parse(responseText);
-    } catch (e) {
-      return NextResponse.json(
-        { error: "Invalid response from backend", raw: responseText },
-        { status: 502 }
-      );
+    async function tryUpload(url: string) {
+      const res = await fetchNoVerify(`${url}/api/files/upload`, {
+        method: "POST",
+        headers,
+        body,
+      });
+      const responseText = await res.text();
+      let data: any = {};
+      try {
+        data = JSON.parse(responseText);
+      } catch (e) {
+        return { ok: false, status: res.status, data: { error: "Invalid response from backend", raw: responseText } };
+      }
+      if (!res.ok) {
+        return { ok: false, status: res.status, data: { error: data.message || data.error || `Backend error: ${res.status}`, raw: data } };
+      }
+      return { ok: true, data };
     }
 
-    if (!res.ok) {
-      return NextResponse.json(
-        { error: data.message || data.error || `Backend error: ${res.status}`, raw: data },
-        { status: res.status }
-      );
+    const primary = await tryUpload(baseUrl);
+    if (primary.ok) {
+      return NextResponse.json(primary.data);
     }
 
-    return NextResponse.json(data);
+    const fallback = await tryUpload(fallbackUrl);
+    if (fallback.ok) {
+      return NextResponse.json(fallback.data);
+    }
+
+    return NextResponse.json(primary.data, { status: primary.status });
   } catch (error: any) {
     console.error("Upload API error:", error);
     return NextResponse.json(

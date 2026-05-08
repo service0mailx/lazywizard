@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+import { fetchNoVerify } from "../_utils";
 
 function generateSignature(): string {
   const kid = "36ccfe00-78fc-4cab-9c5b-5460b0c78513";
@@ -35,7 +34,7 @@ export async function POST(request: NextRequest) {
 
     const baseUrl = "https://api-aichat.starnestsolution.com";
 
-    const res = await fetch(`${baseUrl}/api/image-generator`, {
+    const res = await fetchNoVerify(`${baseUrl}/api/image-generator`, {
       method: "POST",
       headers,
       body: JSON.stringify(payload),
