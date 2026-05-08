@@ -15,7 +15,7 @@ interface ActivityStore {
   clearActivities: () => void;
 }
 
-const MAX_ACTIVITIES = 20;
+const MAX_ACTIVITIES = 10;
 
 export const useActivityStore = create<ActivityStore>()(
   persist(

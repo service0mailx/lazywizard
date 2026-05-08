@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X, Plus, Trash2 } from "lucide-react";
 import { Logo } from "./Logo";
 import { useChatStore } from "../hooks/useChat";
+import { useSessionStore } from "../hooks/useSessionStore";
 import { useSessionCleanup } from "../hooks/useSessionCleanup";
 
 interface LayoutProps {
@@ -28,6 +29,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
   const { clearMessages } = useChatStore();
+  const { siteName } = useSessionStore();
   useSessionCleanup();
 
   const isActive = (href: string) => {
@@ -70,7 +72,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
                 <Logo className="w-8 h-8" />
               </Link>
               <span className="font-[family-name:var(--font-space-grotesk)] text-2xl font-bold text-primary tracking-tight">
-                AI Utility
+                {siteName}
               </span>
             </div>
 
@@ -161,7 +163,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
             <Link href="/" className="flex items-center gap-2 md:hidden cursor-pointer" aria-label="Go to dashboard">
               <Logo className="w-6 h-6" />
               <span className="font-[family-name:var(--font-space-grotesk)] text-xl font-bold tracking-tight text-primary">
-                AIVault
+                {siteName}
               </span>
             </Link>
             {title && (

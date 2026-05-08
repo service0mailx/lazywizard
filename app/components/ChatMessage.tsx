@@ -48,7 +48,7 @@ export function ChatMessage({ message, index }: ChatMessageProps) {
           )}
         </div>
 
-        <div className="prose prose-sm dark:prose-invert max-w-none">
+        <div className="prose prose-sm dark:prose-invert max-w-full overflow-x-auto">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{

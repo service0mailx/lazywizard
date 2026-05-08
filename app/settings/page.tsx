@@ -11,7 +11,7 @@ import { useSessionStore } from "../hooks/useSessionStore";
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { selectedModel, setModel, clearMessages } = useChatStore();
-  const { sessionTTL, setSessionTTL } = useSessionStore();
+  const { sessionTTL, setSessionTTL, siteName, setSiteName } = useSessionStore();
   const [temp, setTemp] = useState(0.7);
 
   return (
@@ -182,6 +182,19 @@ export default function SettingsPage() {
                 <div className="mt-6 pt-4 border-t border-white/10">
                   <h3 className="text-sm font-semibold text-on-surface mb-3">Logo Style</h3>
                   <LogoSelector />
+                </div>
+
+                <div className="mt-6 pt-4 border-t border-white/10">
+                  <h3 className="text-sm font-semibold text-on-surface mb-3">Site Name</h3>
+                  <input
+                    type="text"
+                    value={siteName}
+                    onChange={(e) => setSiteName(e.target.value)}
+                    maxLength={30}
+                    className="w-full bg-surface-container-low border border-white/10 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:border-secondary focus:shadow-[0_0_15px_rgba(93,230,255,0.2)] transition-all outline-none"
+                    placeholder="Enter site name..."
+                  />
+                  <p className="text-xs text-on-surface-variant mt-2">Max 30 characters. Updates the brand name in the header and sidebar.</p>
                 </div>
               </motion.div>
 

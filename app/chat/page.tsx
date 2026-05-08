@@ -102,12 +102,21 @@ function ChatContent() {
           body: JSON.stringify({ query }),
         });
         const data = await res.json();
-        addMessage({
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content:
-            data.results || data.error || "Search completed but no results found",
-        });
+
+        if (!res.ok && data.error?.includes("Internal exception")) {
+          addMessage({
+            id: (Date.now() + 1).toString(),
+            role: "assistant",
+            content: "🔍 Search is temporarily unavailable — the backend service is experiencing issues. Please try again later.",
+          });
+        } else {
+          addMessage({
+            id: (Date.now() + 1).toString(),
+            role: "assistant",
+            content:
+              data.results || data.error || "Search completed but no results found",
+          });
+        }
       } catch (e) {
         addMessage({
           id: (Date.now() + 1).toString(),
@@ -122,8 +131,6 @@ function ChatContent() {
     if (action === "upload" && payload instanceof File) {
       const file = payload;
       addActivity({ type: "upload", label: `Upload: ${file.name}`, tag: "File" });
-      const formData = new FormData();
-      formData.append("file", file);
 
       const userMsg = {
         id: Date.now().toString(),
@@ -134,17 +141,35 @@ function ChatContent() {
       setLoading(true);
 
       try {
+        const formData = new FormData();
+        formData.append("file", file);
+
         const res = await fetch("/api/upload", {
           method: "POST",
           body: formData,
         });
         const data = await res.json();
-        addMessage({
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content:
-            data.url || data.message || data.error || "File uploaded successfully",
-        });
+
+        if (res.status === 404) {
+          addMessage({
+            id: (Date.now() + 1).toString(),
+            role: "assistant",
+            content: "📤 The upload endpoint is not available on the backend. File upload is currently unsupported.",
+          });
+        } else if (!res.ok) {
+          addMessage({
+            id: (Date.now() + 1).toString(),
+            role: "assistant",
+            content: data.error || "Upload failed. The backend may only support PDF files for file search.",
+          });
+        } else {
+          addMessage({
+            id: (Date.now() + 1).toString(),
+            role: "assistant",
+            content:
+              data.url || data.message || "File uploaded successfully",
+          });
+        }
       } catch (e) {
         addMessage({
           id: (Date.now() + 1).toString(),

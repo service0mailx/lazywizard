@@ -199,7 +199,7 @@ export default function TranscriptPage() {
                   </div>
                 </div>
 
-                <div className="flex-1 p-4 md:p-6 overflow-auto">
+                <div className="flex-1 p-4 md:p-6 overflow-y-auto max-h-[60vh] lg:max-h-none">
                   {transcript ? (
                     <pre className="whitespace-pre-wrap text-sm text-on-surface-variant leading-relaxed">
                       {transcript}
