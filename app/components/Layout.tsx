@@ -41,7 +41,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
     <div className="min-h-screen flex bg-background">
       {/* Mobile hamburger — clearly visible, slightly transparent, on ALL pages */}
       <button
-        className="fixed top-3 left-3 z-[60] md:hidden p-2.5 rounded-xl glass-panel-strong text-primary shadow-lg shadow-primary/10 active:scale-95 transition-all duration-200 hover:shadow-primary/20"
+        className="fixed top-3 left-3 z-[60] md:hidden p-2.5 rounded-xl bg-surface/80 backdrop-blur-xl border border-white/15 text-primary shadow-lg shadow-primary/10 active:scale-95 transition-transform duration-200"
         onClick={() => setIsOpen(!isOpen)}
         aria-label="Toggle menu"
       >
@@ -51,7 +51,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
       {/* Mobile overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-md md:hidden"
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
           onClick={() => setIsOpen(false)}
         />
       )}
@@ -63,7 +63,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
             animate={{ x: 0 }}
             exit={{ x: -280 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className={`fixed inset-y-0 left-0 z-50 w-[280px] glass-panel-strong border-r border-white/[0.08] flex flex-col ${
+            className={`fixed inset-y-0 left-0 z-50 w-[280px] glass-panel border-r border-white/10 flex flex-col ${
               isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
             } transition-transform md:static md:translate-x-0`}
           >
@@ -90,7 +90,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
                   clearMessages();
                   setIsOpen(false);
                 }}
-                className="w-full py-3 px-4 rounded-xl btn btn-primary text-sm"
+                className="w-full py-3 px-4 rounded-lg bg-primary text-on-primary font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
               >
                 <Plus className="h-4 w-4" />
                 New Prompt
@@ -103,44 +103,37 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
                   <Link
                     href={item.href}
                     onClick={() => setIsOpen(false)}
-                    className={`group flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 ${
+                    className={`flex items-center gap-4 px-4 py-2.5 rounded-xl border-l-4 transition-all duration-300 ${
                       isActive(item.href)
-                        ? "bg-primary/10 text-primary font-semibold shadow-[0_0_12px_rgba(167,139,250,0.1)]"
-                        : "text-on-surface-variant hover:text-on-surface hover:bg-white/[0.04]"
+                        ? "bg-primary-container/20 text-primary font-bold border-primary"
+                        : "text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary border-transparent"
                     }`}
                   >
-                    <span className={`material-symbols-outlined transition-colors ${
-                      isActive(item.href) ? "text-primary" : "text-on-surface-variant group-hover:text-on-surface"
-                    }`}>
-                      {item.icon}
-                    </span>
-                    <span className="text-sm tracking-wide">{item.label}</span>
-                    {isActive(item.href) && (
-                      <span className="ml-auto w-1.5 h-1.5 rounded-full bg-primary shadow-[0_0_6px_rgba(167,139,250,0.6)]" />
-                    )}
+                    <span className="material-symbols-outlined">{item.icon}</span>
+                    <span className="text-base">{item.label}</span>
                   </Link>
                 </li>
               ))}
             </ul>
 
-            <div className="mt-auto border-t border-white/[0.06] pt-4 px-4 pb-6">
+            <div className="mt-auto border-t border-white/10 pt-4 px-4 pb-6">
               <ul className="flex flex-col gap-1">
                 <li>
                   <a
-                    className="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-on-surface hover:bg-white/[0.04] rounded-xl transition-all duration-200 text-sm"
+                    className="flex items-center gap-4 px-4 py-2 text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 rounded-xl transition-all duration-300"
                     href="#"
                   >
-                    <span className="material-symbols-outlined text-[18px]">help</span>
-                    <span>Docs</span>
+                    <span className="material-symbols-outlined">help</span>
+                    <span className="text-base">Docs</span>
                   </a>
                 </li>
                 <li>
                   <a
-                    className="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-on-surface hover:bg-white/[0.04] rounded-xl transition-all duration-200 text-sm"
+                    className="flex items-center gap-4 px-4 py-2 text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 rounded-xl transition-all duration-300"
                     href="#"
                   >
-                    <span className="material-symbols-outlined text-[18px]">contact_support</span>
-                    <span>Support</span>
+                    <span className="material-symbols-outlined">contact_support</span>
+                    <span className="text-base">Support</span>
                   </a>
                 </li>
               </ul>
@@ -151,7 +144,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
                     clearMessages();
                     setIsOpen(false);
                   }}
-                  className="mt-4 w-full flex items-center gap-2 px-4 py-2 text-destructive/80 hover:text-destructive hover:bg-destructive/10 rounded-xl transition-colors text-sm font-medium"
+                  className="mt-4 w-full flex items-center gap-2 px-4 py-2 text-destructive hover:bg-destructive/10 rounded-xl transition-colors text-sm"
                 >
                   <Trash2 className="h-4 w-4" />
                   Clear all chats
@@ -165,7 +158,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
       {/* Main content area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top header — always visible, with mobile hamburger space */}
-        <header className="fixed top-0 left-0 w-full z-30 flex items-center justify-between px-4 py-3 glass-panel-strong border-b border-white/[0.06] shadow-lg shadow-black/20 md:pl-[280px]">
+        <header className="fixed top-0 left-0 w-full z-30 flex items-center justify-between px-4 py-3 bg-surface/80 backdrop-blur-lg border-b border-white/10 shadow-lg shadow-primary/5 md:pl-[280px]">
           <div className="flex items-center gap-3 ml-12 md:ml-0">
             <Link href="/" className="flex items-center gap-2 md:hidden cursor-pointer" aria-label="Go to dashboard">
               <Logo className="w-6 h-6" />

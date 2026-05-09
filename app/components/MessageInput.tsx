@@ -48,17 +48,17 @@ export function MessageInput({ onSend, onAction, isLoading }: MessageInputProps)
 
   const actionButtons = [
     { type: "image", icon: "image", label: "Image" },
-    { type: "upload", icon: "upload_file", label: "Upload PDF" },
+    { type: "upload", icon: "upload", label: "Upload PDF" },
     { type: "search", icon: "search", label: "Search" },
-    { type: "youtube", icon: "smart_display", label: "Media" },
+    { type: "youtube", icon: "movie", label: "Media" },
   ];
 
   return (
-    <div className="border-t border-white/[0.06] bg-surface-container-low/60 backdrop-blur-xl px-4 md:px-6 py-4">
+    <div className="border-t border-white/10 bg-surface-container/60 backdrop-blur-lg px-6 py-4">
       <div className="mx-auto max-w-3xl">
         {/* Inline search input */}
         {searchMode && (
-          <div className="mb-3 flex items-center gap-2 rounded-xl border border-secondary/20 bg-secondary/5 px-3 py-2.5">
+          <div className="mb-3 flex items-center gap-2 rounded-xl border border-secondary/30 bg-secondary-container/10 px-3 py-2">
             <span className="material-symbols-outlined text-secondary text-[20px]">search</span>
             <input
               autoFocus
@@ -72,21 +72,21 @@ export function MessageInput({ onSend, onAction, isLoading }: MessageInputProps)
             <button
               onClick={handleSearchSubmit}
               disabled={!searchQuery.trim() || isLoading}
-              className="px-3 py-1.5 rounded-lg btn btn-secondary text-xs"
+              className="px-3 py-1 rounded-lg bg-secondary text-on-secondary text-xs font-semibold hover:opacity-90 disabled:opacity-40 transition-opacity"
             >
               Search
             </button>
             <button
               onClick={() => { setSearchMode(false); setSearchQuery(""); }}
-              className="p-1.5 rounded-lg hover:bg-white/5 text-on-surface-variant transition-colors"
+              className="p-1 rounded hover:bg-white/5 text-on-surface-variant"
             >
               <span className="material-symbols-outlined text-[18px]">close</span>
             </button>
           </div>
         )}
 
-        <div className="relative flex items-end gap-2 rounded-2xl border border-white/[0.08] bg-surface-container/60 p-2 focus-within:border-secondary/40 focus-within:shadow-[0_0_20px_rgba(56,189,248,0.1)] transition-all duration-300">
-          <div className="flex gap-0.5 shrink-0 pb-1">
+        <div className="relative flex items-end gap-3 rounded-2xl border border-white/10 bg-surface-container-low/80 p-2 focus-within:border-secondary focus-within:shadow-[0_0_15px_rgba(93,230,255,0.2)] transition-all duration-300">
+          <div className="flex gap-1 shrink-0">
             {actionButtons.map((btn) => (
               <button
                 key={btn.type}
@@ -102,7 +102,7 @@ export function MessageInput({ onSend, onAction, isLoading }: MessageInputProps)
                   }
                 }}
                 disabled={isLoading}
-                className="h-9 w-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/[0.06] transition-all duration-200 disabled:opacity-40"
+                className="h-9 w-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors disabled:opacity-50"
                 title={btn.label}
               >
                 <span className="material-symbols-outlined text-[20px]">{btn.icon}</span>
@@ -121,6 +121,7 @@ export function MessageInput({ onSend, onAction, isLoading }: MessageInputProps)
               if (file) {
                 onAction?.("upload", file);
               }
+              // Reset so same file can be selected again
               if (fileInputRef.current) fileInputRef.current.value = "";
             }}
           />
@@ -134,22 +135,21 @@ export function MessageInput({ onSend, onAction, isLoading }: MessageInputProps)
             }}
             onKeyDown={handleKeyDown}
             placeholder="Ask anything..."
-            className="min-h-[40px] max-h-[200px] flex-1 w-full min-w-0 resize-none bg-transparent border-0 outline-none px-2 py-2.5 text-on-surface placeholder:text-outline-variant text-base leading-relaxed"
+            className="min-h-[40px] max-h-[200px] flex-1 w-full min-w-0 resize-none bg-transparent border-0 outline-none px-2 py-2.5 text-on-surface placeholder:text-outline-variant text-base"
             disabled={isLoading}
           />
 
           <button
             onClick={handleSubmit}
             disabled={!input.trim() || isLoading}
-            className="shrink-0 h-9 w-9 rounded-xl btn btn-primary flex items-center justify-center disabled:opacity-30"
-            aria-label="Send message"
+            className="h-9 w-9 rounded-full bg-primary text-on-primary flex items-center justify-center hover:opacity-90 transition-opacity disabled:opacity-30 shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-              arrow_upward
+              arrow_forward
             </span>
           </button>
         </div>
-        <p className="text-xs text-on-surface-variant/60 text-center mt-2">
+        <p className="text-xs text-on-surface-variant text-center mt-2">
           Press Enter to send, Shift+Enter for new line
         </p>
       </div>

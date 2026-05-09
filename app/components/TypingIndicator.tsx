@@ -7,31 +7,31 @@ export function TypingIndicator() {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="flex gap-3 md:gap-4 px-4 md:px-6 py-4"
+      className="flex gap-4 px-6 py-5"
     >
-      <div className="h-8 w-8 md:h-9 md:w-9 rounded-xl shrink-0 flex items-center justify-center bg-gradient-to-br from-secondary/20 to-secondary/5 text-secondary border border-secondary/20"
+      <div className="h-9 w-9 rounded-xl shrink-0 flex items-center justify-center bg-secondary/20 text-secondary border border-secondary/20"
       >
-        <span className="material-symbols-outlined text-[18px]">smart_toy</span>
+        <span className="material-symbols-outlined text-[20px]">smart_toy</span>
       </div>
-      <div className="flex items-center gap-3 pt-1">
-        <div className="flex gap-1.5">
+      <div className="flex items-center gap-2">
+        <div className="flex gap-1">
           {[0, 1, 2].map((i) => (
             <motion.div
               key={i}
               animate={{
-                scale: [1, 1.3, 1],
-                opacity: [0.4, 1, 0.4],
+                scale: [1, 1.2, 1],
+                opacity: [0.5, 1, 0.5],
               }}
               transition={{
-                duration: 1.4,
+                duration: 1.2,
                 repeat: Infinity,
-                delay: i * 0.25,
+                delay: i * 0.2,
               }}
-              className="w-2 h-2 rounded-full bg-secondary shadow-[0_0_6px_rgba(56,189,248,0.4)]"
+              className="w-2 h-2 rounded-full bg-secondary"
             />
           ))}
         </div>
-        <span className="text-sm text-secondary font-medium">Thinking...</span>
+        <span className="text-sm text-secondary">Thinking...</span>
       </div>
     </motion.div>
   );
