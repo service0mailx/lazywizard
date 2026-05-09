@@ -1,19 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const CLIENT_ID = "5e87cb9e103b4d41a68f61fa7dc72733";
-const CLIENT_SECRET = "9f968a5401c1430ea4928195c9efa026";
-
-interface SpotifyTokenResponse {
-  access_token: string;
-  token_type: string;
-  expires_in: number;
-}
-
 interface SpotifyTrack {
   name: string;
   artists: { name: string }[];
   album?: { name: string; images?: { url: string }[] };
   duration_ms?: number;
+  uri?: string;
 }
 
 function extractPlaylistId(url: string): string | null {
@@ -21,62 +13,71 @@ function extractPlaylistId(url: string): string | null {
   return match ? match[1] : null;
 }
 
-async function getAccessToken(): Promise<string> {
-  const res = await fetch("https://accounts.spotify.com/api/token", {
-    method: "POST",
+async function fetchEmbedPage(playlistId: string): Promise<string> {
+  const url = `https://open.spotify.com/embed/playlist/${playlistId}`;
+  const res = await fetch(url, {
     headers: {
-      Authorization:
-        "Basic " + Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString("base64"),
-      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.9",
     },
-    body: "grant_type=client_credentials",
   });
 
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Spotify auth failed: ${res.status} ${text}`);
+    const text = await res.text().catch(() => "");
+    throw new Error(`Spotify embed page error: ${res.status} ${text.slice(0, 200)}`);
   }
 
-  const data: SpotifyTokenResponse = await res.json();
-  return data.access_token;
+  return res.text();
 }
 
-async function fetchPlaylistTracks(playlistId: string, token: string): Promise<SpotifyTrack[]> {
-  const tracks: SpotifyTrack[] = [];
-  let url: string | null = `https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=100`;
+function parseTracksFromHtml(html: string): {
+  tracks: SpotifyTrack[];
+  playlistName: string;
+  coverArt?: string;
+} {
+  // Extract __NEXT_DATA__ JSON from the embed page
+  const match = html.match(
+    /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/
+  );
 
-  while (url) {
-    const response: Response = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`Spotify API error: ${response.status} ${text}`);
-    }
-
-    const pageData: any = await response.json();
-    for (const item of pageData.items || []) {
-      const track = item.track;
-      if (track) {
-        tracks.push({
-          name: track.name,
-          artists: track.artists.map((a: { name: string }) => ({ name: a.name })),
-          album: track.album
-            ? {
-                name: track.album.name,
-                images: track.album.images,
-              }
-            : undefined,
-          duration_ms: track.duration_ms,
-        });
-      }
-    }
-
-    url = pageData.next || null;
+  if (!match) {
+    throw new Error(
+      "Could not find playlist data in Spotify embed page. The playlist may be private or the page structure has changed."
+    );
   }
 
-  return tracks;
+  let data: any;
+  try {
+    data = JSON.parse(match[1]);
+  } catch {
+    throw new Error("Failed to parse Spotify embed page data");
+  }
+
+  const state = data?.props?.pageProps?.state;
+  const entity = state?.data?.entity;
+
+  if (!entity) {
+    throw new Error("Playlist data not found in embed page");
+  }
+
+  const playlistName = entity.name || "Unknown Playlist";
+  const coverArt = entity.coverArt?.sources?.[0]?.url;
+
+  const trackList: any[] = entity.trackList || [];
+
+  const tracks: SpotifyTrack[] = trackList.map((t: any) => ({
+    name: t.title || "Unknown Track",
+    artists: t.subtitle ? [{ name: t.subtitle }] : [],
+    duration_ms: t.duration || 0,
+    uri: t.uri,
+    album: coverArt
+      ? { name: playlistName, images: [{ url: coverArt }] }
+      : undefined,
+  }));
+
+  return { tracks, playlistName, coverArt };
 }
 
 export async function POST(request: NextRequest) {
@@ -85,20 +86,35 @@ export async function POST(request: NextRequest) {
     const { url } = body;
 
     if (!url || typeof url !== "string") {
-      return NextResponse.json({ error: "Missing playlist URL" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Missing playlist URL" },
+        { status: 400 }
+      );
     }
 
     const playlistId = extractPlaylistId(url);
     if (!playlistId) {
-      return NextResponse.json({ error: "Invalid Spotify playlist URL" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid Spotify playlist URL" },
+        { status: 400 }
+      );
     }
 
-    const token = await getAccessToken();
-    const tracks = await fetchPlaylistTracks(playlistId, token);
+    const html = await fetchEmbedPage(playlistId);
+    const { tracks, playlistName, coverArt } = parseTracksFromHtml(html);
+
+    if (tracks.length === 0) {
+      return NextResponse.json(
+        { error: "No tracks found in this playlist. It may be empty or private." },
+        { status: 404 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
       playlistId,
+      playlistName,
+      coverArt,
       count: tracks.length,
       tracks,
     });
