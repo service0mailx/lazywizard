@@ -50,7 +50,7 @@ export default function SpotifyPage() {
         setError(data.error || `Error: ${res.status}`);
       } else {
         setTracks(data.tracks.map((t: Track) => ({ ...t, selected: true, status: "pending" })));
-        setPlaylistName(`Playlist (${data.count} tracks)`);
+        setPlaylistName(data.playlistName || `Playlist (${data.count} tracks)`);
         addActivity({ type: "spotify", label: `Spotify: ${url.trim().slice(0, 50)}`, tag: `${data.count} tracks` });
       }
     } catch (e: any) {
