@@ -19,7 +19,7 @@ export function ChatMessage({ message, index }: ChatMessageProps) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: index * 0.05 }}
-      className={`flex gap-4 px-6 py-5 ${
+      className={`flex gap-4 px-4 md:px-6 py-5 w-full max-w-full ${
         isUser ? "bg-transparent" : "bg-surface-container/30"
       }`}
     >
@@ -48,7 +48,7 @@ export function ChatMessage({ message, index }: ChatMessageProps) {
           )}
         </div>
 
-        <div className="prose prose-sm dark:prose-invert max-w-full overflow-x-auto">
+        <div className="prose prose-sm dark:prose-invert w-full min-w-0 max-w-full overflow-x-auto">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
@@ -79,7 +79,7 @@ export function ChatMessage({ message, index }: ChatMessageProps) {
           <img
             src={message.imageUrl}
             alt="Generated"
-            className="rounded-lg max-w-md w-full border border-white/10"
+            className="rounded-lg max-w-full md:max-w-md w-full border border-white/10"
           />
         )}
       </div>

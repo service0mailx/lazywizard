@@ -20,6 +20,7 @@ const navItems = [
   { id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/" },
   { id: "downloader", label: "Social Downloader", icon: "download", href: "/downloader" },
   { id: "transcript", label: "Media Transcript", icon: "graphic_eq", href: "/transcript" },
+  { id: "spotify", label: "Spotify Downloader", icon: "music_note", href: "/spotify" },
   { id: "chat", label: "AI Chat", icon: "forum", href: "/chat" },
   { id: "image", label: "Image Generator", icon: "image", href: "/image" },
   { id: "settings", label: "Settings", icon: "settings", href: "/settings" },

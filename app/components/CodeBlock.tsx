@@ -21,7 +21,7 @@ export function CodeBlock({ language, value }: CodeBlockProps) {
   };
 
   return (
-    <div className="relative group rounded-lg overflow-x-auto my-4 max-w-full">
+    <div className="relative group rounded-lg overflow-x-auto my-4 w-full max-w-full">
       <div className="flex items-center justify-between px-4 py-2 bg-secondary border-b border-border">
         <span className="text-xs font-medium text-muted-foreground uppercase">
           {language || "text"}
@@ -29,7 +29,7 @@ export function CodeBlock({ language, value }: CodeBlockProps) {
         <Button
           variant="ghost"
           size="icon"
-          className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+          className="h-7 w-7 opacity-60 group-hover:opacity-100 transition-opacity md:opacity-0"
           onClick={copyToClipboard}
         >
           {copied ? (
@@ -47,6 +47,7 @@ export function CodeBlock({ language, value }: CodeBlockProps) {
           borderRadius: 0,
           fontSize: "0.875rem",
           lineHeight: "1.5",
+          maxWidth: "100%",
         }}
       >
         {value}

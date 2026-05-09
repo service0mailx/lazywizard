@@ -3,7 +3,7 @@ import { persist, createJSONStorage } from "zustand/middleware";
 
 export interface Activity {
   id: string;
-  type: "chat" | "image" | "transcript" | "upload" | "search" | "download";
+  type: "chat" | "image" | "transcript" | "upload" | "search" | "download" | "spotify";
   label: string;
   tag: string;
   timestamp: number;
@@ -62,4 +62,5 @@ export const activityIconMap: Record<Activity["type"], string> = {
   upload: "upload",
   search: "search",
   download: "download",
+  spotify: "music_note",
 };

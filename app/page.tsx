@@ -17,6 +17,14 @@ const tools = [
     href: "/chat",
   },
   {
+    id: "spotify",
+    name: "Spotify Downloader",
+    description: "Fetch any public Spotify playlist and download matching tracks from YouTube Music.",
+    icon: "music_note",
+    color: "tertiary-container",
+    href: "/spotify",
+  },
+  {
     id: "transcript",
     name: "Media Transcript",
     description: "Extract transcripts from YouTube, Facebook, or direct media links.",
@@ -135,7 +143,7 @@ export default function Dashboard() {
         </section>
 
         {/* Tools Bento Grid */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 relative z-10">
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 md:gap-6 relative z-10">
           {tools.map((tool, index) => (
             <motion.div
               key={tool.id}
@@ -195,6 +203,7 @@ export default function Dashboard() {
                     item.type === "image" ? "/image" :
                     item.type === "transcript" ? "/transcript" :
                     item.type === "download" ? "/downloader" :
+                    item.type === "spotify" ? "/spotify" :
                     item.type === "chat" || item.type === "search" || item.type === "upload" ? "/chat" : "/"
                   }>
                     <li className="flex items-center justify-between p-2 hover:bg-white/5 rounded-lg transition-colors cursor-pointer gap-3">
