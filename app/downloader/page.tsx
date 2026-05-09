@@ -46,14 +46,14 @@ export default function DownloaderPage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass-panel rounded-xl p-5 md:p-6 mb-4 md:mb-6"
+            className="glass-panel rounded-2xl p-6 md:p-8 mb-5 md:mb-6"
           >
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 rounded-lg bg-tertiary-container/10 border border-tertiary-container/20 flex items-center justify-center">
-                <span className="material-symbols-outlined text-tertiary-container text-2xl">download</span>
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-pink-500/15 to-rose-500/15 border border-pink-500/20 flex items-center justify-center">
+                <span className="material-symbols-outlined text-pink-400 text-2xl">download</span>
               </div>
               <div>
-                <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
+                <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface tracking-tight">
                   Download Media
                 </h2>
                 <p className="text-sm text-on-surface-variant">
@@ -68,16 +68,16 @@ export default function DownloaderPage() {
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full bg-surface-container-low border border-white/10 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:border-secondary focus:shadow-[0_0_15px_rgba(93,230,255,0.2)] transition-all outline-none"
+                className="w-full bg-surface-container-low border border-white/[0.08] rounded-xl px-4 py-3 text-on-surface placeholder:text-outline-variant focus:border-secondary focus:shadow-[0_0_15px_rgba(56,189,248,0.1)] transition-all outline-none"
               />
               <button
                 type="submit"
                 disabled={loading || !url.trim()}
-                className="w-full py-3 px-4 rounded-lg bg-tertiary-container text-on-tertiary-container font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full py-3 px-4 rounded-xl btn btn-primary disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <>
-                    <span className="animate-spin">⟳</span>
+                    <span className="animate-spin text-lg">&#x27F3;</span>
                     Processing...
                   </>
                 ) : (
@@ -94,9 +94,9 @@ export default function DownloaderPage() {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="glass-panel rounded-xl p-4 border-l-4 border-destructive mb-4 md:mb-6"
+              className="glass-panel rounded-2xl p-5 border-l-4 border-l-destructive/60 mb-5 md:mb-6"
             >
-              <p className="text-destructive">{error}</p>
+              <p className="text-destructive text-sm font-medium">{error}</p>
             </motion.div>
           )}
 
@@ -104,16 +104,17 @@ export default function DownloaderPage() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="glass-panel rounded-xl p-5 md:p-6"
+              className="glass-panel rounded-2xl p-6 md:p-8"
             >
-              <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-4">
+              <div className="flex items-center justify-between mb-5 border-b border-white/[0.06] pb-4">
                 <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface">
                   Result
                 </h3>
                 <button
                   onClick={() => navigator.clipboard.writeText(result)}
-                  className="text-secondary text-sm font-semibold hover:underline"
+                  className="btn btn-ghost text-xs py-2 px-3"
                 >
+                  <span className="material-symbols-outlined text-[18px]">content_copy</span>
                   Copy
                 </button>
               </div>

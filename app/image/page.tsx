@@ -152,14 +152,14 @@ export default function ImagePage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass-panel rounded-xl p-5 md:p-6 mb-4 md:mb-6"
+            className="glass-panel rounded-2xl p-6 md:p-8 mb-5 md:mb-6"
           >
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 rounded-lg bg-primary-container/10 border border-primary-container/20 flex items-center justify-center">
-                <span className="material-symbols-outlined text-primary-container text-2xl">image</span>
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/15 to-orange-500/15 border border-amber-500/20 flex items-center justify-center">
+                <span className="material-symbols-outlined text-amber-400 text-2xl">image</span>
               </div>
               <div>
-                <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
+                <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface tracking-tight">
                   Generate Image
                 </h2>
                 <p className="text-sm text-on-surface-variant">
@@ -174,16 +174,16 @@ export default function ImagePage() {
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="A futuristic city at sunset with flying cars..."
                 rows={3}
-                className="w-full bg-surface-container-low border border-white/10 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:border-secondary focus:shadow-[0_0_15px_rgba(93,230,255,0.2)] transition-all outline-none resize-none"
+                className="w-full bg-surface-container-low border border-white/[0.08] rounded-xl px-4 py-3 text-on-surface placeholder:text-outline-variant focus:border-secondary focus:shadow-[0_0_15px_rgba(56,189,248,0.1)] transition-all outline-none resize-none"
               />
               <button
                 type="submit"
                 disabled={loading || !prompt.trim()}
-                className="w-full py-3 px-4 rounded-lg bg-primary text-on-primary font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full py-3 px-4 rounded-xl btn btn-primary disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <>
-                    <span className="animate-spin">⟳</span>
+                    <span className="animate-spin text-lg">&#x27F3;</span>
                     Generating...
                   </>
                 ) : (
@@ -200,9 +200,9 @@ export default function ImagePage() {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="glass-panel rounded-xl p-4 border-l-4 border-destructive mb-4 md:mb-6"
+              className="glass-panel rounded-2xl p-5 border-l-4 border-l-destructive/60 mb-5 md:mb-6"
             >
-              <p className="text-destructive">{error}</p>
+              <p className="text-destructive text-sm font-medium">{error}</p>
             </motion.div>
           )}
 
@@ -210,35 +210,38 @@ export default function ImagePage() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="glass-panel rounded-xl p-5 md:p-6"
+              className="glass-panel rounded-2xl p-6 md:p-8"
             >
-              <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-4">
+              <div className="flex items-center justify-between mb-5 border-b border-white/[0.06] pb-4">
                 <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface">
                   Generated Image
                 </h3>
                 <div className="flex items-center gap-3">
                   {remaining > 0 && !downloaded && (
-                    <span className="text-[11px] font-semibold px-2 py-1 rounded-full bg-secondary-container text-secondary">
+                    <span className="badge bg-secondary/10 text-secondary border-secondary/20">
+                      <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse" />
                       Expires in {remaining}m
                     </span>
                   )}
                   {downloaded && (
-                    <span className="text-[11px] font-semibold px-2 py-1 rounded-full bg-primary-container text-primary">
+                    <span className="badge bg-primary/10 text-primary border-primary/20">
+                      <span className="material-symbols-outlined text-[14px]">check</span>
                       Saved
                     </span>
                   )}
                   <button
                     onClick={handleDownload}
-                    className="text-secondary text-sm font-semibold hover:underline bg-transparent border-0 cursor-pointer"
+                    className="btn btn-secondary text-xs py-2 px-3"
                   >
-                    Download Image
+                    <span className="material-symbols-outlined text-[18px]">download</span>
+                    Download
                   </button>
                 </div>
               </div>
               <img
                 src={imageUrl}
                 alt="Generated"
-                className="rounded-lg w-full border border-white/10"
+                className="rounded-xl w-full border border-white/10 shadow-lg"
               />
             </motion.div>
           )}
