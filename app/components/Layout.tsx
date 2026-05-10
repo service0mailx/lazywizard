@@ -216,7 +216,12 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
       </motion.aside>
 
       {/* Main content area */}
-      <div className="flex-1 flex flex-col min-w-0 lg:ml-64">
+      <div className="flex-1 flex flex-col min-w-0 lg:ml-64 relative overflow-hidden">
+        {/* Ambient glow orbs */}
+        <div className="absolute w-[600px] h-[600px] bg-[radial-gradient(circle,rgba(110,56,255,0.10)_0%,transparent_70%)] rounded-full -top-[200px] -left-[200px] pointer-events-none z-0" />
+        <div className="absolute w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(66,133,244,0.07)_0%,transparent_70%)] rounded-full top-[20%] -right-[200px] pointer-events-none z-0" />
+        <div className="absolute w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(110,56,255,0.07)_0%,transparent_70%)] rounded-full -bottom-[200px] left-[10%] pointer-events-none z-0" />
+
         {/* Top header — stitch design: h-[72px], px-6 py-4, surface/80 */}
         <header className="fixed top-0 left-0 w-full z-30 flex items-center justify-between px-4 lg:px-6 py-3 lg:py-4 bg-surface/80 backdrop-blur-lg border-b border-white/[0.06] h-[60px] lg:h-[72px] lg:pl-64">
           <div className="flex items-center gap-3 ml-12 lg:ml-0">
