@@ -23,11 +23,11 @@ export default function SettingsPage() {
             <motion.h1
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="font-[family-name:var(--font-space-grotesk)] text-3xl md:text-4xl font-bold text-on-surface mb-2"
+              className="font-[family-name:var(--font-space-grotesk)] text-3xl md:text-4xl font-bold text-on-surface mb-3"
             >
               Settings
             </motion.h1>
-            <p className="text-base md:text-lg text-on-surface-variant">
+            <p className="text-base md:text-lg text-on-surface-variant leading-relaxed">
               Configure your AIVault workspace and processing parameters.
             </p>
           </header>
@@ -39,9 +39,9 @@ export default function SettingsPage() {
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="glass-panel rounded-xl p-5 md:p-6"
+                className="glass-panel rounded-2xl p-5 md:p-6"
               >
-                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/10">
+                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/[0.06]">
                   <span className="material-symbols-outlined text-primary">psychology</span>
                   <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
                     Model Selection
@@ -58,7 +58,7 @@ export default function SettingsPage() {
                       className={`relative flex flex-col rounded-lg p-4 border transition-all text-left ${
                         selectedModel === model.id
                           ? "border-primary bg-primary/5 shadow-[0_0_15px_rgba(208,188,255,0.2)]"
-                          : "border-white/10 bg-surface-container hover:border-secondary/50 hover:bg-surface-container-high"
+                          : "border-white/[0.06] bg-surface-container hover:border-secondary/50 hover:bg-surface-container-high"
                       }`}
                     >
                       <div className="flex justify-between items-start mb-2">
@@ -95,9 +95,9 @@ export default function SettingsPage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
-                className="glass-panel rounded-xl p-5 md:p-6"
+                className="glass-panel rounded-2xl p-5 md:p-6"
               >
-                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/10">
+                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/[0.06]">
                   <span className="material-symbols-outlined text-secondary">tune</span>
                   <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
                     Global Parameters
@@ -135,9 +135,9 @@ export default function SettingsPage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.15 }}
-                className="glass-panel rounded-xl p-5 md:p-6"
+                className="glass-panel rounded-2xl p-5 md:p-6"
               >
-                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/10">
+                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/[0.06]">
                   <span className="material-symbols-outlined text-primary">palette</span>
                   <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
                     Appearance
@@ -149,7 +149,7 @@ export default function SettingsPage() {
                     className={`flex items-center justify-between p-4 rounded-lg border transition-colors ${
                       theme === "light"
                         ? "border-primary bg-primary/5 shadow-[0_0_15px_rgba(208,188,255,0.15)]"
-                        : "border-white/10 bg-surface-container hover:bg-surface-container-high"
+                        : "border-white/[0.06] bg-surface-container hover:bg-surface-container-high"
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -165,7 +165,7 @@ export default function SettingsPage() {
                     className={`flex items-center justify-between p-4 rounded-lg border transition-colors ${
                       theme === "dark"
                         ? "border-primary bg-primary/5 shadow-[0_0_15px_rgba(208,188,255,0.15)]"
-                        : "border-white/10 bg-surface-container hover:bg-surface-container-high"
+                        : "border-white/[0.06] bg-surface-container hover:bg-surface-container-high"
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -205,9 +205,9 @@ export default function SettingsPage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.18 }}
-                className="glass-panel rounded-xl p-5 md:p-6"
+                className="glass-panel rounded-2xl p-5 md:p-6"
               >
-                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/10">
+                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/[0.06]">
                   <span className="material-symbols-outlined text-secondary">timer</span>
                   <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
                     Session Storage
@@ -248,7 +248,7 @@ export default function SettingsPage() {
                 transition={{ delay: 0.2 }}
                 className="glass-panel rounded-xl p-5 md:p-6 border-l-4 border-l-error"
               >
-                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/10">
+                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/[0.06]">
                   <span className="material-symbols-outlined text-error">database</span>
                   <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-error">
                     Data Management

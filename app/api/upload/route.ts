@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchNoVerify } from "../_utils";
+import { auth } from "@/lib/auth";
+import { checkUsage, trackUsage } from "@/lib/usage";
 
 function generateSignature(): string {
   const kid = "36ccfe00-78fc-4cab-9c5b-5460b0c78513";
@@ -14,6 +16,20 @@ function generateSignature(): string {
 
 export async function POST(request: NextRequest) {
   try {
+    const session = await auth();
+    const userId = session?.user?.id;
+    const tier = (session?.user?.plan as string) || "guest";
+    const guestSessionId = request.headers.get("x-guest-session-id") || undefined;
+    const guestIp = request.headers.get("x-forwarded-for") || undefined;
+
+    const usageCheck = await checkUsage({ userId, guestSessionId, guestIp, tier });
+    if (!usageCheck.allowed) {
+      return NextResponse.json(
+        { error: "Daily usage limit reached", usage: usageCheck },
+        { status: 429 }
+      );
+    }
+
     const formData = await request.formData();
     const file = formData.get("file") as File;
 
@@ -81,18 +97,41 @@ export async function POST(request: NextRequest) {
         return { ok: false, status: res.status, data: { error: "Invalid response from backend", raw: responseText } };
       }
       if (!res.ok) {
-        return { ok: false, status: res.status, data: { error: data.message || data.error || `Backend error: ${res.status}`, raw: data } };
+        const isInternal = data.errorCode === "INTERNAL_EXCEPTION" || data.error === "INTERNAL_EXCEPTION";
+        return {
+          ok: false,
+          status: res.status,
+          data: {
+            error: isInternal
+              ? "The upload service is temporarily unavailable. Please try again shortly."
+              : data.message || data.error || `Backend error: ${res.status}`,
+            raw: data,
+          },
+        };
       }
       return { ok: true, data };
     }
 
     const primary = await tryUpload(baseUrl);
     if (primary.ok) {
+      await trackUsage({ userId, guestSessionId, guestIp, tool: "upload" });
       return NextResponse.json(primary.data);
+    }
+
+    // Retry once on internal exception before falling back
+    const isPrimaryInternal = primary.data.error?.includes("temporarily unavailable");
+    if (isPrimaryInternal) {
+      await new Promise((r) => setTimeout(r, 500));
+      const retry = await tryUpload(baseUrl);
+      if (retry.ok) {
+        await trackUsage({ userId, guestSessionId, guestIp, tool: "upload" });
+        return NextResponse.json(retry.data);
+      }
     }
 
     const fallback = await tryUpload(fallbackUrl);
     if (fallback.ok) {
+      await trackUsage({ userId, guestSessionId, guestIp, tool: "upload" });
       return NextResponse.json(fallback.data);
     }
 

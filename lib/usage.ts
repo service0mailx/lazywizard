@@ -1,0 +1,104 @@
+import { prisma } from "./prisma";
+
+export const TIERS = {
+  guest: { limit: 3 },
+  free: { limit: 5 },
+  pro: { limit: 50 },
+  lifetime: { limit: Infinity },
+};
+
+export type ToolType = "chat" | "image" | "transcript" | "download" | "spotify" | "search" | "upload";
+
+function getToday(): string {
+  return new Date().toISOString().split("T")[0];
+}
+
+function hashIp(ip: string): string {
+  return ip.replace(/\.\d+$/, ".0");
+}
+
+export async function checkUsage({
+  userId,
+  guestSessionId,
+  guestIp,
+  tier = "guest",
+}: {
+  userId?: string;
+  guestSessionId?: string;
+  guestIp?: string;
+  tier?: string;
+}) {
+  const today = getToday();
+  const limit = TIERS[tier as keyof typeof TIERS]?.limit ?? TIERS.guest.limit;
+
+  let count = 0;
+
+  if (userId) {
+    count = await prisma.usageLog.count({
+      where: { userId, date: today },
+    });
+  } else if (guestSessionId) {
+    count = await prisma.usageLog.count({
+      where: { guestSessionId, date: today },
+    });
+  } else if (guestIp) {
+    const hashedIp = hashIp(guestIp);
+    count = await prisma.usageLog.count({
+      where: { guestIp: hashedIp, date: today },
+    });
+  }
+
+  return {
+    allowed: count < limit,
+    remaining: Math.max(0, limit - count),
+    limit,
+    tier,
+    used: count,
+  };
+}
+
+export async function trackUsage({
+  userId,
+  guestSessionId,
+  guestIp,
+  tool,
+}: {
+  userId?: string;
+  guestSessionId?: string;
+  guestIp?: string;
+  tool: ToolType;
+}) {
+  const today = getToday();
+  const hashedIp = guestIp ? hashIp(guestIp) : null;
+
+  await prisma.usageLog.create({
+    data: {
+      userId: userId || null,
+      guestSessionId: guestSessionId || null,
+      guestIp: hashedIp,
+      tool,
+      date: today,
+    },
+  });
+
+  return checkUsage({ userId, guestSessionId, guestIp });
+}
+
+export async function getTodayUsage(userId: string) {
+  const today = getToday();
+
+  const logs = await prisma.usageLog.findMany({
+    where: { userId, date: today },
+    select: { tool: true },
+  });
+
+  const byTool: Record<string, number> = {};
+  logs.forEach((log) => {
+    byTool[log.tool] = (byTool[log.tool] || 0) + 1;
+  });
+
+  return {
+    total: logs.length,
+    byTool,
+  };
+}

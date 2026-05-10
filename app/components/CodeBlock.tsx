@@ -48,6 +48,7 @@ export function CodeBlock({ language, value }: CodeBlockProps) {
           fontSize: "0.875rem",
           lineHeight: "1.5",
           maxWidth: "100%",
+          overflowX: "auto",
         }}
       >
         {value}

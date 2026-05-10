@@ -5,11 +5,15 @@ import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
 import { useActivityStore } from "../hooks/useActivityStore";
 
+type DownloadFormat = "best" | "mp4" | "mp3";
+
 export default function DownloaderPage() {
   const [url, setUrl] = useState("");
+  const [format, setFormat] = useState<DownloadFormat>("best");
   const [result, setResult] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [downloadReady, setDownloadReady] = useState(false);
   const { addActivity } = useActivityStore();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -18,20 +22,36 @@ export default function DownloaderPage() {
     setLoading(true);
     setError("");
     setResult("");
+    setDownloadReady(false);
 
     try {
-      const res = await fetch("/api/search", {
+      const res = await fetch("/api/downloader", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: `download media from ${url.trim()}` }),
+        body: JSON.stringify({ url: url.trim(), format }),
       });
-      const data = await res.json();
+
       if (!res.ok) {
-        setError(data.error || `Backend error: ${res.status}`);
-      } else {
-        setResult(data.results || JSON.stringify(data, null, 2));
-        addActivity({ type: "download", label: `Download: ${url.trim().slice(0, 50)}`, tag: "Media" });
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || `Download failed: ${res.status}`);
+        return;
       }
+
+      // Trigger browser download
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const ext = format === "mp3" ? "mp3" : "mp4";
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = `media-${Date.now()}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(blobUrl);
+
+      setResult(`Downloaded ${format.toUpperCase()} from ${url.trim()}`);
+      setDownloadReady(true);
+      addActivity({ type: "download", label: `Download: ${url.trim().slice(0, 50)}`, tag: format.toUpperCase() });
     } catch (e: any) {
       setError(e.message || "Failed to process request");
     } finally {
@@ -46,7 +66,7 @@ export default function DownloaderPage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass-panel rounded-xl p-5 md:p-6 mb-4 md:mb-6"
+            className="glass-panel rounded-2xl p-5 md:p-6 mb-4 md:mb-6"
           >
             <div className="flex items-center gap-4 mb-4">
               <div className="w-12 h-12 rounded-lg bg-tertiary-container/10 border border-tertiary-container/20 flex items-center justify-center">
@@ -70,6 +90,29 @@ export default function DownloaderPage() {
                 placeholder="https://..."
                 className="w-full bg-surface-container-low border border-white/10 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:border-secondary focus:shadow-[0_0_15px_rgba(93,230,255,0.2)] transition-all outline-none"
               />
+
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-on-surface-variant">Format:</span>
+                {([
+                  { value: "best", label: "Best Quality" },
+                  { value: "mp4", label: "MP4 Video" },
+                  { value: "mp3", label: "MP3 Audio" },
+                ] as { value: DownloadFormat; label: string }[]).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setFormat(opt.value)}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all ${
+                      format === opt.value
+                        ? "bg-primary text-on-primary"
+                        : "bg-surface-container-highest text-on-surface-variant hover:bg-white/5"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
               <button
                 type="submit"
                 disabled={loading || !url.trim()}
@@ -77,8 +120,8 @@ export default function DownloaderPage() {
               >
                 {loading ? (
                   <>
-                    <span className="animate-spin">⟳</span>
-                    Processing...
+                    <span className="material-symbols-outlined animate-spin">progress_activity</span>
+                    Downloading...
                   </>
                 ) : (
                   <>
@@ -94,7 +137,7 @@ export default function DownloaderPage() {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="glass-panel rounded-xl p-4 border-l-4 border-destructive mb-4 md:mb-6"
+              className="glass-panel rounded-2xl p-4 border-l-4 border-destructive mb-4 md:mb-6"
             >
               <p className="text-destructive">{error}</p>
             </motion.div>
@@ -104,22 +147,15 @@ export default function DownloaderPage() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="glass-panel rounded-xl p-5 md:p-6"
+              className="glass-panel rounded-2xl p-5 md:p-6 border-l-4 border-green-400"
             >
-              <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-4">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="material-symbols-outlined text-green-400">check_circle</span>
                 <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface">
-                  Result
+                  Download Complete
                 </h3>
-                <button
-                  onClick={() => navigator.clipboard.writeText(result)}
-                  className="text-secondary text-sm font-semibold hover:underline"
-                >
-                  Copy
-                </button>
               </div>
-              <pre className="whitespace-pre-wrap text-sm text-on-surface-variant leading-relaxed max-h-[60vh] overflow-auto">
-                {result}
-              </pre>
+              <p className="text-sm text-on-surface-variant">{result}</p>
             </motion.div>
           )}
         </div>

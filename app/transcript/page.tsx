@@ -54,14 +54,14 @@ export default function TranscriptPage() {
     <Layout title="Media Transcript">
       <div className="flex-1 overflow-auto p-4 md:p-6">
         <div className="max-w-5xl mx-auto">
-          <header className="mb-4 md:mb-6">
-            <h1 className="font-[family-name:var(--font-space-grotesk)] text-2xl md:text-4xl font-bold text-on-surface mb-2 flex items-center gap-3">
+          <header className="mb-6 md:mb-8">
+            <h1 className="font-[family-name:var(--font-space-grotesk)] text-2xl md:text-4xl font-bold text-on-surface mb-3 flex items-center gap-3">
               <span className="material-symbols-outlined text-primary text-3xl md:text-4xl" style={{ fontVariationSettings: "'FILL' 1" }}>
                 graphic_eq
               </span>
               Media Transcription
             </h1>
-            <p className="text-base md:text-lg text-on-surface-variant max-w-2xl">
+            <p className="text-base md:text-lg text-on-surface-variant max-w-2xl leading-relaxed">
               Extract high-accuracy transcripts from YouTube, Facebook, or direct media links using advanced AI processing.
             </p>
           </header>
@@ -72,9 +72,9 @@ export default function TranscriptPage() {
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="glass-panel rounded-xl p-5 md:p-6"
+                className="glass-panel rounded-2xl p-5 md:p-6"
               >
-                <h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface mb-4 flex items-center gap-2 border-b border-white/10 pb-3">
+                <h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface mb-4 flex items-center gap-2 border-b border-white/[0.06] pb-3">
                   <span className="material-symbols-outlined text-secondary">link</span>
                   Source Configuration
                 </h2>
@@ -124,7 +124,7 @@ export default function TranscriptPage() {
                   >
                     {loading ? (
                       <span className="flex items-center gap-2">
-                        <span className="animate-spin">⟳</span>
+                        <span className="material-symbols-outlined animate-spin">progress_activity</span>
                         Transcribing...
                       </span>
                     ) : (
@@ -138,9 +138,9 @@ export default function TranscriptPage() {
               </motion.div>
 
               {/* Status card */}
-              <div className="glass-panel rounded-xl p-4 relative overflow-hidden">
+              <div className="glass-panel rounded-2xl p-4 relative overflow-hidden">
                 <div className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.25)_50%)] bg-[length:100%_4px] pointer-events-none opacity-20 z-0" />
-                <h3 className="text-[13px] font-semibold text-on-surface-variant uppercase tracking-wider z-10 flex items-center gap-1 mb-3">
+                <h3 className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-[0.12em] z-10 flex items-center gap-1.5 mb-3">
                   <span className="material-symbols-outlined text-sm">memory</span>
                   Processing Engine Status
                 </h3>
@@ -163,9 +163,9 @@ export default function TranscriptPage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
-                className="glass-panel rounded-xl flex flex-col flex-1 relative overflow-hidden"
+                className="glass-panel rounded-2xl flex flex-col flex-1 relative overflow-hidden"
               >
-                <div className="p-4 border-b border-white/5 flex items-center justify-between bg-surface-container/80">
+                <div className="p-4 border-b border-white/[0.04] flex items-center justify-between bg-surface-container/80">
                   <div className="flex items-center gap-2">
                     <span className="material-symbols-outlined text-primary">notes</span>
                     <h3 className="font-[family-name:var(--font-space-grotesk)] text-base font-semibold text-on-surface">
@@ -205,21 +205,21 @@ export default function TranscriptPage() {
                       {transcript}
                     </pre>
                   ) : error ? (
-                    <div className="flex flex-col items-center justify-center text-center h-full">
-                      <div className="w-16 h-16 rounded-full bg-destructive/10 border border-destructive/20 flex items-center justify-center mb-3">
+                    <div className="flex flex-col items-center justify-center text-center h-full px-4">
+                      <div className="w-14 h-14 rounded-2xl bg-destructive/10 border border-destructive/15 flex items-center justify-center mb-3">
                         <span className="material-symbols-outlined text-3xl text-destructive">error</span>
                       </div>
                       <h4 className="text-on-surface mb-1">Transcription Failed</h4>
                       <p className="text-on-surface-variant text-sm max-w-sm">{error}</p>
                     </div>
                   ) : (
-                    <div className="flex flex-col items-center justify-center text-center h-full">
-                      <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-surface-container-highest flex items-center justify-center mb-4 border border-white/5 relative">
-                        <div className="absolute inset-0 rounded-full border border-primary/20 animate-[spin_4s_linear_infinite]" />
+                    <div className="flex flex-col items-center justify-center text-center h-full px-4">
+                      <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-surface-container-highest flex items-center justify-center mb-4 border border-white/[0.04] relative">
+                        <div className="absolute inset-0 rounded-full border border-primary/15 animate-[spin_4s_linear_infinite]" />
                         <span className="material-symbols-outlined text-3xl md:text-4xl text-on-surface-variant/50">subtitles_off</span>
                       </div>
                       <h4 className="font-[family-name:var(--font-space-grotesk)] text-lg text-on-surface mb-1">
-                        Awaiting Media Payload
+                        Awaiting Media
                       </h4>
                       <p className="text-on-surface-variant max-w-sm text-sm px-4">
                         Paste a valid URL in the configuration panel and initialize the transcription engine to generate text here.

@@ -19,15 +19,15 @@ export function ChatMessage({ message, index }: ChatMessageProps) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: index * 0.05 }}
-      className={`flex gap-4 px-4 md:px-6 py-5 w-full max-w-full ${
-        isUser ? "bg-transparent" : "bg-surface-container/30"
+      className={`flex gap-3 md:gap-4 px-3 md:px-6 py-4 md:py-5 w-full max-w-full overflow-hidden ${
+        isUser ? "bg-transparent" : "bg-surface-container/[0.25]"
       }`}
     >
       <div
         className={`h-9 w-9 rounded-xl shrink-0 flex items-center justify-center ${
           isUser
             ? "bg-primary text-on-primary"
-            : "bg-secondary/20 text-secondary border border-secondary/20"
+            : "bg-secondary/15 text-secondary border border-secondary/15"
         }`}
       >
         <span className="material-symbols-outlined text-[20px]">
@@ -35,20 +35,20 @@ export function ChatMessage({ message, index }: ChatMessageProps) {
         </span>
       </div>
 
-      <div className="flex-1 space-y-2 min-w-0">
+      <div className="flex-1 space-y-2 min-w-0 overflow-hidden">
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold text-on-surface">
             {isUser ? "You" : "Assistant"}
           </span>
           {message.isStreaming && (
-            <span className="text-xs text-secondary animate-pulse flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+            <span className="text-[11px] text-secondary font-medium animate-pulse flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
               typing
             </span>
           )}
         </div>
 
-        <div className="prose prose-sm dark:prose-invert w-full min-w-0 max-w-full overflow-x-auto">
+        <div className="prose prose-sm dark:prose-invert w-full min-w-0 max-w-none overflow-hidden">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
@@ -57,7 +57,7 @@ export function ChatMessage({ message, index }: ChatMessageProps) {
                 const isInline = !className;
                 if (isInline) {
                   return (
-                    <code className={className} {...props}>
+                    <code className={`${className || ""} break-words whitespace-pre-wrap bg-surface-container-high/60 px-1.5 py-0.5 rounded-md text-[13px]`} {...props}>
                       {children}
                     </code>
                   );
@@ -79,7 +79,7 @@ export function ChatMessage({ message, index }: ChatMessageProps) {
           <img
             src={message.imageUrl}
             alt="Generated"
-            className="rounded-lg max-w-full md:max-w-md w-full border border-white/10"
+            className="rounded-xl max-w-full md:max-w-md w-full border border-white/[0.06]"
           />
         )}
       </div>

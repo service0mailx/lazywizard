@@ -152,7 +152,7 @@ export default function ImagePage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass-panel rounded-xl p-5 md:p-6 mb-4 md:mb-6"
+            className="glass-panel rounded-2xl p-5 md:p-6 mb-4 md:mb-6"
           >
             <div className="flex items-center gap-4 mb-4">
               <div className="w-12 h-12 rounded-lg bg-primary-container/10 border border-primary-container/20 flex items-center justify-center">
@@ -183,7 +183,7 @@ export default function ImagePage() {
               >
                 {loading ? (
                   <>
-                    <span className="animate-spin">⟳</span>
+                    <span className="material-symbols-outlined animate-spin">progress_activity</span>
                     Generating...
                   </>
                 ) : (
@@ -200,7 +200,7 @@ export default function ImagePage() {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="glass-panel rounded-xl p-4 border-l-4 border-destructive mb-4 md:mb-6"
+              className="glass-panel rounded-2xl p-4 border-l-4 border-destructive mb-4 md:mb-6"
             >
               <p className="text-destructive">{error}</p>
             </motion.div>
@@ -210,9 +210,9 @@ export default function ImagePage() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="glass-panel rounded-xl p-5 md:p-6"
+              className="glass-panel rounded-2xl p-5 md:p-6"
             >
-              <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-4">
+              <div className="flex items-center justify-between mb-4 border-b border-white/[0.06] pb-4">
                 <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface">
                   Generated Image
                 </h3>

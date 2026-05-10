@@ -54,11 +54,11 @@ export function MessageInput({ onSend, onAction, isLoading }: MessageInputProps)
   ];
 
   return (
-    <div className="border-t border-white/10 bg-surface-container/60 backdrop-blur-lg px-6 py-4">
+    <div className="border-t border-white/[0.06] bg-surface-container/50 backdrop-blur-xl px-4 md:px-6 py-4">
       <div className="mx-auto max-w-3xl">
         {/* Inline search input */}
         {searchMode && (
-          <div className="mb-3 flex items-center gap-2 rounded-xl border border-secondary/30 bg-secondary-container/10 px-3 py-2">
+          <div className="mb-3 flex items-center gap-2 rounded-xl border border-secondary/25 bg-secondary/5 px-3 py-2">
             <span className="material-symbols-outlined text-secondary text-[20px]">search</span>
             <input
               autoFocus
@@ -78,15 +78,15 @@ export function MessageInput({ onSend, onAction, isLoading }: MessageInputProps)
             </button>
             <button
               onClick={() => { setSearchMode(false); setSearchQuery(""); }}
-              className="p-1 rounded hover:bg-white/5 text-on-surface-variant"
+              className="p-1 rounded-lg hover:bg-white/5 text-on-surface-variant transition-colors"
             >
               <span className="material-symbols-outlined text-[18px]">close</span>
             </button>
           </div>
         )}
 
-        <div className="relative flex items-end gap-3 rounded-2xl border border-white/10 bg-surface-container-low/80 p-2 focus-within:border-secondary focus-within:shadow-[0_0_15px_rgba(93,230,255,0.2)] transition-all duration-300">
-          <div className="flex gap-1 shrink-0">
+        <div className="relative flex items-end gap-2 rounded-2xl border border-white/[0.08] bg-surface-container-low/70 p-2 focus-within:border-secondary/50 focus-within:shadow-[0_0_20px_rgba(86,220,245,0.12)] transition-all duration-300">
+          <div className="flex gap-0.5 shrink-0">
             {actionButtons.map((btn) => (
               <button
                 key={btn.type}
@@ -102,7 +102,7 @@ export function MessageInput({ onSend, onAction, isLoading }: MessageInputProps)
                   }
                 }}
                 disabled={isLoading}
-                className="h-9 w-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors disabled:opacity-50"
+                className="h-9 w-9 rounded-xl flex items-center justify-center text-on-surface-variant/70 hover:text-on-surface hover:bg-white/[0.04] transition-all duration-200 disabled:opacity-50"
                 title={btn.label}
               >
                 <span className="material-symbols-outlined text-[20px]">{btn.icon}</span>
@@ -121,7 +121,6 @@ export function MessageInput({ onSend, onAction, isLoading }: MessageInputProps)
               if (file) {
                 onAction?.("upload", file);
               }
-              // Reset so same file can be selected again
               if (fileInputRef.current) fileInputRef.current.value = "";
             }}
           />
@@ -135,21 +134,21 @@ export function MessageInput({ onSend, onAction, isLoading }: MessageInputProps)
             }}
             onKeyDown={handleKeyDown}
             placeholder="Ask anything..."
-            className="min-h-[40px] max-h-[200px] flex-1 w-full min-w-0 resize-none bg-transparent border-0 outline-none px-2 py-2.5 text-on-surface placeholder:text-outline-variant text-base"
+            className="min-h-[40px] max-h-[200px] flex-1 w-full min-w-0 resize-none bg-transparent border-0 outline-none px-2 py-2.5 text-on-surface placeholder:text-outline-variant/60 text-base"
             disabled={isLoading}
           />
 
           <button
             onClick={handleSubmit}
             disabled={!input.trim() || isLoading}
-            className="h-9 w-9 rounded-full bg-primary text-on-primary flex items-center justify-center hover:opacity-90 transition-opacity disabled:opacity-30 shrink-0"
+            className="h-9 w-9 rounded-full bg-primary text-on-primary flex items-center justify-center hover:opacity-90 transition-opacity disabled:opacity-30 shrink-0 btn-premium"
           >
             <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
               arrow_forward
             </span>
           </button>
         </div>
-        <p className="text-xs text-on-surface-variant text-center mt-2">
+        <p className="text-[11px] text-on-surface-variant/50 text-center mt-2 font-medium">
           Press Enter to send, Shift+Enter for new line
         </p>
       </div>

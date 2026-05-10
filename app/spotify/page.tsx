@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
+import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
 import { useActivityStore } from "../hooks/useActivityStore";
 
@@ -12,10 +12,7 @@ interface Track {
   duration_ms?: number;
   selected?: boolean;
   status?: "pending" | "downloading" | "done" | "failed";
-  progress?: number;
 }
-
-type DownloadMode = "commands" | "server";
 
 export default function SpotifyPage() {
   const [url, setUrl] = useState("");
@@ -24,12 +21,8 @@ export default function SpotifyPage() {
   const [error, setError] = useState("");
   const [playlistName, setPlaylistName] = useState("");
   const [convertToMp3, setConvertToMp3] = useState(true);
-  const [downloadMode, setDownloadMode] = useState<DownloadMode>("commands");
   const [downloading, setDownloading] = useState(false);
-  const [showCommands, setShowCommands] = useState(false);
-  const [commands, setCommands] = useState<string>("");
   const { addActivity } = useActivityStore();
-  const abortRef = useRef<AbortController | null>(null);
 
   const handleFetch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,7 +30,6 @@ export default function SpotifyPage() {
     setLoading(true);
     setError("");
     setTracks([]);
-    setShowCommands(false);
 
     try {
       const res = await fetch("/api/spotify/playlist", {
@@ -71,82 +63,59 @@ export default function SpotifyPage() {
 
   const selectedCount = tracks.filter((t) => t.selected).length;
 
-  const generateYtDlpCommands = useCallback(() => {
-    const selected = tracks.filter((t) => t.selected);
-    const lines: string[] = [];
-    lines.push("#!/bin/bash");
-    lines.push(`mkdir -p "spotify-downloads"`);
-    lines.push("cd \"spotify-downloads\"");
-    lines.push("");
-
-    selected.forEach((track, idx) => {
-      const query = `${track.name} ${track.artists.map((a) => a.name).join(" ")}`;
-      const safeName = query.replace(/[\\/:*?"<>|]/g, "_");
-      const ext = convertToMp3 ? "mp3" : "m4a";
-      lines.push(`echo "[${idx + 1}/${selected.length}] Downloading: ${query}"`);
-      if (convertToMp3) {
-        lines.push(
-          `yt-dlp "ytsearch1:${query.replace(/"/g, '\\"')}" -x --audio-format mp3 --audio-quality 192K -o "${safeName}.${ext}"`
-        );
-      } else {
-        lines.push(
-          `yt-dlp "ytsearch1:${query.replace(/"/g, '\\"')}" -f ba -o "${safeName}.${ext}"`
-        );
-      }
-      lines.push("");
-    });
-
-    lines.push('echo "All downloads complete!"');
-    return lines.join("\n");
-  }, [tracks, convertToMp3]);
-
-  const handleDownload = async () => {
-    if (selectedCount === 0) return;
-
-    if (downloadMode === "commands") {
-      setCommands(generateYtDlpCommands());
-      setShowCommands(true);
-      return;
-    }
-
-    setDownloading(true);
-    setShowCommands(false);
+  const downloadSingle = async (track: Track) => {
     setTracks((prev) =>
-      prev.map((t) => (t.selected ? { ...t, status: "downloading" as const } : t))
+      prev.map((t) => (t.name === track.name ? { ...t, status: "downloading" } : t))
     );
 
-    // Server-side download mode — would call a backend with yt-dlp installed.
-    // On Vercel free tier this will not work; deploy to a VPS for full functionality.
     try {
-      const selected = tracks.filter((t) => t.selected);
-      for (let i = 0; i < selected.length; i++) {
-        const track = selected[i];
-        const query = `${track.name} ${track.artists.map((a) => a.name).join(" ")}`;
+      const res = await fetch("/api/spotify/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tracks: [{ name: track.name, artists: track.artists }],
+          convertToMp3,
+        }),
+      });
 
+      if (!res.ok) {
         setTracks((prev) =>
-          prev.map((t) =>
-            t.name === track.name && t.artists[0]?.name === track.artists[0]?.name
-              ? { ...t, progress: 0 }
-              : t
-          )
+          prev.map((t) => (t.name === track.name ? { ...t, status: "failed" } : t))
         );
-
-        // Simulate progress for demo; replace with actual server download call
-        await new Promise((resolve) => setTimeout(resolve, 500));
-
-        setTracks((prev) =>
-          prev.map((t) =>
-            t.name === track.name && t.artists[0]?.name === track.artists[0]?.name
-              ? { ...t, status: "done" as const, progress: 100 }
-              : t
-          )
-        );
+        return;
       }
-    } catch (e: any) {
-      setError(e.message || "Download failed");
-    } finally {
-      setDownloading(false);
+
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const ext = convertToMp3 ? "mp3" : "m4a";
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = `${track.name.replace(/[\\/:*?"<>|]/g, "_")}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(blobUrl);
+
+      setTracks((prev) =>
+        prev.map((t) => (t.name === track.name ? { ...t, status: "done" } : t))
+      );
+    } catch {
+      setTracks((prev) =>
+        prev.map((t) => (t.name === track.name ? { ...t, status: "failed" } : t))
+      );
     }
+  };
+
+  const handleDownloadAll = async () => {
+    if (selectedCount === 0) return;
+    setDownloading(true);
+
+    const selected = tracks.filter((t) => t.selected);
+    for (const track of selected) {
+      await downloadSingle(track);
+    }
+
+    setDownloading(false);
   };
 
   const formatDuration = (ms?: number) => {
@@ -160,8 +129,8 @@ export default function SpotifyPage() {
     <Layout title="Spotify Downloader">
       <div className="flex-1 overflow-auto p-4 md:p-6">
         <div className="max-w-6xl mx-auto">
-          <header className="mb-4 md:mb-6">
-            <h1 className="font-[family-name:var(--font-space-grotesk)] text-2xl md:text-4xl font-bold text-on-surface mb-2 flex items-center gap-3">
+          <header className="mb-6 md:mb-8">
+            <h1 className="font-[family-name:var(--font-space-grotesk)] text-2xl md:text-4xl font-bold text-on-surface mb-3 flex items-center gap-3">
               <span
                 className="material-symbols-outlined text-primary text-3xl md:text-4xl"
                 style={{ fontVariationSettings: "'FILL' 1" }}
@@ -170,9 +139,8 @@ export default function SpotifyPage() {
               </span>
               Spotify Playlist Downloader
             </h1>
-            <p className="text-base md:text-lg text-on-surface-variant max-w-2xl">
-              Paste a Spotify playlist link to fetch all tracks, then download matching audio from
-              YouTube Music via yt-dlp.
+            <p className="text-base md:text-lg text-on-surface-variant max-w-2xl leading-relaxed">
+              Paste a Spotify playlist link to fetch all tracks. Select the songs you want and download them individually as MP3.
             </p>
           </header>
 
@@ -182,9 +150,9 @@ export default function SpotifyPage() {
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="glass-panel rounded-xl p-5 md:p-6"
+                className="glass-panel rounded-2xl p-5 md:p-6"
               >
-                <h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface mb-4 flex items-center gap-2 border-b border-white/10 pb-3">
+                <h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface mb-4 flex items-center gap-2 border-b border-white/[0.06] pb-3">
                   <span className="material-symbols-outlined text-secondary">link</span>
                   Playlist Source
                 </h2>
@@ -210,7 +178,7 @@ export default function SpotifyPage() {
                   >
                     {loading ? (
                       <span className="flex items-center gap-2">
-                        <span className="animate-spin">⟳</span>
+                        <span className="material-symbols-outlined animate-spin">progress_activity</span>
                         Fetching...
                       </span>
                     ) : (
@@ -227,9 +195,6 @@ export default function SpotifyPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-[13px] font-semibold text-on-surface-variant uppercase tracking-wider">
                         Download Options
-                      </span>
-                      <span className="bg-secondary/15 text-secondary border border-secondary/30 px-2 py-1 rounded-full text-[10px] font-semibold">
-                        yt-dlp required
                       </span>
                     </div>
 
@@ -254,32 +219,15 @@ export default function SpotifyPage() {
                       </button>
                     </div>
 
-                    <div className="flex items-center justify-between bg-surface-container-low rounded-lg p-3 border border-white/5">
-                      <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-on-surface-variant">
-                          terminal
-                        </span>
-                        <span className="text-sm text-on-surface">Output Mode</span>
-                      </div>
-                      <select
-                        value={downloadMode}
-                        onChange={(e) => setDownloadMode(e.target.value as DownloadMode)}
-                        className="bg-surface-container-highest border border-white/10 rounded-lg px-2 py-1 text-sm text-on-surface focus:outline-none focus:border-secondary"
-                      >
-                        <option value="commands">Shell Commands</option>
-                        <option value="server">Server Download</option>
-                      </select>
-                    </div>
-
                     <button
-                      onClick={handleDownload}
+                      onClick={handleDownloadAll}
                       disabled={selectedCount === 0 || downloading}
                       className="w-full py-3 px-4 rounded-lg bg-secondary text-on-secondary font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       {downloading ? (
                         <span className="flex items-center gap-2">
-                          <span className="animate-spin">⟳</span>
-                          Processing...
+                          <span className="material-symbols-outlined animate-spin">progress_activity</span>
+                          Downloading {selectedCount}...
                         </span>
                       ) : (
                         <span className="flex items-center gap-2">
@@ -292,35 +240,24 @@ export default function SpotifyPage() {
                 )}
               </motion.div>
 
-              {/* yt-dlp Info Card */}
-              <div className="glass-panel rounded-xl p-4 relative overflow-hidden">
-                <h3 className="text-[13px] font-semibold text-on-surface-variant uppercase tracking-wider flex items-center gap-1 mb-3">
+              {/* About card */}
+              <div className="glass-panel rounded-2xl p-4 relative overflow-hidden">
+                <h3 className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-[0.12em] flex items-center gap-1.5 mb-3">
                   <span className="material-symbols-outlined text-sm">info</span>
                   About This Tool
                 </h3>
                 <ul className="space-y-2 text-sm text-on-surface-variant">
                   <li className="flex items-start gap-2">
                     <span className="material-symbols-outlined text-primary text-sm mt-0.5">check_circle</span>
-                    <span>Fetches playlists via Spotify Web API (no login required).</span>
+                    <span>Fetches playlists via Spotify embed pages (no login required).</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="material-symbols-outlined text-primary text-sm mt-0.5">check_circle</span>
                     <span>Matches tracks to YouTube Music equivalents.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="material-symbols-outlined text-secondary text-sm mt-0.5">warning</span>
-                    <span>
-                      Server-side downloads require a VPS with{" "}
-                      <code className="bg-surface-container-highest px-1 py-0.5 rounded text-xs">yt-dlp</code>{" "}
-                      and <code className="bg-surface-container-highest px-1 py-0.5 rounded text-xs">ffmpeg</code>{" "}
-                      installed.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="material-symbols-outlined text-secondary text-sm mt-0.5">terminal</span>
-                    <span>
-                      Shell Commands mode generates a bash script you can run locally if you have yt-dlp.
-                    </span>
+                    <span className="material-symbols-outlined text-primary text-sm mt-0.5">check_circle</span>
+                    <span>Select specific tracks and download them individually as MP3.</span>
                   </li>
                 </ul>
               </div>
@@ -332,9 +269,9 @@ export default function SpotifyPage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
-                className="glass-panel rounded-xl flex flex-col flex-1 relative overflow-hidden"
+                className="glass-panel rounded-2xl flex flex-col flex-1 relative overflow-hidden"
               >
-                <div className="p-4 border-b border-white/5 flex items-center justify-between bg-surface-container/80">
+                <div className="p-4 border-b border-white/[0.04] flex items-center justify-between bg-surface-container/80">
                   <div className="flex items-center gap-2">
                     <span className="material-symbols-outlined text-primary">queue_music</span>
                     <h3 className="font-[family-name:var(--font-space-grotesk)] text-base font-semibold text-on-surface">
@@ -362,14 +299,16 @@ export default function SpotifyPage() {
                       {tracks.map((track, idx) => (
                         <div
                           key={`${track.name}-${idx}`}
-                          onClick={() => toggleTrack(idx)}
-                          className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all border ${
+                          className={`flex items-center gap-3 p-3 rounded-lg transition-all border ${
                             track.selected
                               ? "bg-primary-container/10 border-primary/20"
                               : "bg-transparent border-transparent hover:bg-white/5"
                           }`}
                         >
-                          <div className="flex items-center justify-center w-5 h-5 shrink-0">
+                          <div
+                            className="flex items-center justify-center w-5 h-5 shrink-0 cursor-pointer"
+                            onClick={() => toggleTrack(idx)}
+                          >
                             <div
                               className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${
                                 track.selected
@@ -427,22 +366,33 @@ export default function SpotifyPage() {
                             <span className="text-xs text-on-surface-variant w-10 text-right">
                               {formatDuration(track.duration_ms)}
                             </span>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                downloadSingle(track);
+                              }}
+                              disabled={track.status === "downloading"}
+                              className="p-1.5 rounded-md bg-secondary/10 text-secondary hover:bg-secondary/20 transition-colors disabled:opacity-50"
+                              title="Download this track"
+                            >
+                              <span className="material-symbols-outlined text-sm">download</span>
+                            </button>
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : error ? (
-                    <div className="flex flex-col items-center justify-center text-center h-full">
-                      <div className="w-16 h-16 rounded-full bg-destructive/10 border border-destructive/20 flex items-center justify-center mb-3">
+                    <div className="flex flex-col items-center justify-center text-center h-full px-4">
+                      <div className="w-14 h-14 rounded-2xl bg-destructive/10 border border-destructive/15 flex items-center justify-center mb-3">
                         <span className="material-symbols-outlined text-3xl text-destructive">error</span>
                       </div>
-                      <h4 className="text-on-surface mb-1">Fetch Failed</h4>
+                      <h4 className="text-on-surface mb-1 font-medium">Fetch Failed</h4>
                       <p className="text-on-surface-variant text-sm max-w-sm">{error}</p>
                     </div>
                   ) : (
-                    <div className="flex flex-col items-center justify-center text-center h-full">
-                      <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-surface-container-highest flex items-center justify-center mb-4 border border-white/5 relative">
-                        <div className="absolute inset-0 rounded-full border border-primary/20 animate-[spin_4s_linear_infinite]" />
+                    <div className="flex flex-col items-center justify-center text-center h-full px-4">
+                      <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-surface-container-highest flex items-center justify-center mb-4 border border-white/[0.04] relative">
+                        <div className="absolute inset-0 rounded-full border border-primary/15 animate-[spin_4s_linear_infinite]" />
                         <span className="material-symbols-outlined text-3xl md:text-4xl text-on-surface-variant/50">
                           queue_music
                         </span>
@@ -461,50 +411,6 @@ export default function SpotifyPage() {
               </motion.div>
             </div>
           </div>
-
-          {/* Commands Output Panel */}
-          <AnimatePresence>
-            {showCommands && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 20 }}
-                className="mt-4 md:mt-6 glass-panel rounded-xl p-5 md:p-6"
-              >
-                <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-4">
-                  <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface flex items-center gap-2">
-                    <span className="material-symbols-outlined text-secondary">terminal</span>
-                    Generated yt-dlp Commands
-                  </h3>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => navigator.clipboard.writeText(commands)}
-                      className="text-secondary text-sm font-semibold hover:underline flex items-center gap-1"
-                    >
-                      <span className="material-symbols-outlined text-sm">content_copy</span>
-                      Copy
-                    </button>
-                    <button
-                      onClick={() => {
-                        const blob = new Blob([commands], { type: "text/x-shellscript" });
-                        const a = document.createElement("a");
-                        a.href = URL.createObjectURL(blob);
-                        a.download = "spotify-download.sh";
-                        a.click();
-                      }}
-                      className="text-secondary text-sm font-semibold hover:underline flex items-center gap-1"
-                    >
-                      <span className="material-symbols-outlined text-sm">download</span>
-                      Save .sh
-                    </button>
-                  </div>
-                </div>
-                <pre className="whitespace-pre-wrap text-sm text-on-surface-variant leading-relaxed bg-surface-container-low rounded-lg p-4 overflow-auto max-h-[50vh] font-mono">
-                  {commands}
-                </pre>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
       </div>
     </Layout>

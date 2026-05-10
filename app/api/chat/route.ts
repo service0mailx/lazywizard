@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchNoVerify } from "../_utils";
+import { auth } from "@/lib/auth";
+import { checkUsage, trackUsage } from "@/lib/usage";
 
 function generateSignature(): string {
   const kid = "36ccfe00-78fc-4cab-9c5b-5460b0c78513";
@@ -15,6 +17,20 @@ function generateSignature(): string {
 
 export async function POST(request: NextRequest) {
   try {
+    const session = await auth();
+    const userId = session?.user?.id;
+    const tier = (session?.user?.plan as string) || "guest";
+    const guestSessionId = request.headers.get("x-guest-session-id") || undefined;
+    const guestIp = request.headers.get("x-forwarded-for") || undefined;
+
+    const usageCheck = await checkUsage({ userId, guestSessionId, guestIp, tier });
+    if (!usageCheck.allowed) {
+      return NextResponse.json(
+        { error: "Daily usage limit reached", usage: usageCheck },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
     const { messages } = body;
 
@@ -41,15 +57,41 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(payload),
     });
 
+    // If primary fails, try fallback
+    let data: any = {};
     if (!res.ok && fallbackUrl) {
-      res = await fetchNoVerify(`${fallbackUrl}/api/completions/v2`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(payload),
-      });
+      const primaryData = await res.json().catch(() => ({}));
+      // Only fallback for server errors, not client errors
+      if (res.status >= 500 || primaryData.errorCode === "INTERNAL_EXCEPTION") {
+        res = await fetchNoVerify(`${fallbackUrl}/api/completions/v2`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload),
+        });
+      }
     }
 
-    const data = await res.json();
+    try {
+      data = await res.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Backend returned an invalid response. Please try again." },
+        { status: 502 }
+      );
+    }
+
+    // If response is not ok after fallback, return a user-friendly error
+    if (!res.ok) {
+      const isInternal = data.errorCode === "INTERNAL_EXCEPTION" || data.error === "INTERNAL_EXCEPTION";
+      return NextResponse.json(
+        {
+          error: isInternal
+            ? "The AI service is temporarily unavailable. Please try again in a few moments."
+            : data.message || data.error || "Request failed. Please try again.",
+        },
+        { status: res.status }
+      );
+    }
 
     let content = "";
     if (data.choices && data.choices[0]?.message?.content) {
@@ -62,6 +104,7 @@ export async function POST(request: NextRequest) {
       content = JSON.stringify(data, null, 2);
     }
 
+    await trackUsage({ userId, guestSessionId, guestIp, tool: "chat" });
     return NextResponse.json({ content });
   } catch (error) {
     return NextResponse.json(

@@ -184,18 +184,19 @@ function ChatContent() {
 
   return (
     <Layout onNewChat={handleNewChat} title="AI Chat">
-      <div className="flex-1 flex flex-col min-w-0 h-[calc(100vh-60px)]">
+      <div className="flex-1 flex flex-col min-w-0 h-[calc(100dvh-60px)] lg:h-[calc(100dvh-72px)]">
         <ScrollArea className="flex-1">
           <div className="max-w-3xl mx-auto px-4">
             {messages.length === 0 && (
               <div className="flex flex-col items-center justify-center min-h-[50vh] text-center px-4">
-                <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-6">
-                  <span className="material-symbols-outlined text-primary text-4xl">forum</span>
+                <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-6 relative">
+                  <div className="absolute inset-0 bg-primary rounded-2xl blur-xl opacity-10"></div>
+                  <span className="material-symbols-outlined text-primary text-4xl relative">forum</span>
                 </div>
                 <h2 className="font-[family-name:var(--font-space-grotesk)] text-2xl md:text-3xl font-bold text-on-surface mb-3">
                   Welcome to AI Chat
                 </h2>
-                <p className="text-on-surface-variant max-w-md text-base">
+                <p className="text-on-surface-variant max-w-md text-base leading-relaxed">
                   Start a conversation with advanced AI models. Use the toolbar below for images, search, transcripts, and file uploads.
                 </p>
               </div>
@@ -225,7 +226,7 @@ export default function ChatPage() {
     <Suspense fallback={
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex items-center gap-2 text-secondary">
-          <span className="animate-spin">⟳</span>
+          <span className="material-symbols-outlined animate-spin">progress_activity</span>
           Loading...
         </div>
       </div>
