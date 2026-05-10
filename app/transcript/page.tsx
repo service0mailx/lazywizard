@@ -64,10 +64,6 @@ export default function TranscriptPage() {
   return (
     <Layout title="Media Transcript">
       <div className="flex-1 overflow-auto p-4 md:p-6 relative">
-        {/* Background glow */}
-        <div className="absolute w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(245,158,11,0.06)_0%,transparent_70%)] rounded-full -top-[100px] right-[10%] pointer-events-none z-0" />
-        <div className="absolute w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(110,56,255,0.05)_0%,transparent_70%)] rounded-full bottom-[10%] -left-[100px] pointer-events-none z-0" />
-
         <div className="max-w-5xl mx-auto relative z-10">
           {/* Page Header */}
           <motion.header

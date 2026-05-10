@@ -157,10 +157,6 @@ export default function ImagePage() {
   return (
     <Layout title="Image Generator">
       <div className="flex-1 overflow-auto p-4 md:p-6 relative">
-        {/* Background glow */}
-        <div className="absolute w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(236,72,153,0.06)_0%,transparent_70%)] rounded-full -top-[100px] right-[10%] pointer-events-none z-0" />
-        <div className="absolute w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(110,56,255,0.05)_0%,transparent_70%)] rounded-full bottom-[10%] -left-[100px] pointer-events-none z-0" />
-
         <div className="max-w-3xl mx-auto relative z-10">
           {/* Page Header */}
           <motion.header
@@ -246,7 +242,7 @@ export default function ImagePage() {
             >
               <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-pink-500/5 rounded-full blur-3xl pointer-events-none" />
 
-              <div className="flex items-center justify-between mb-4 border-b border-white/[0.06] pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 border-b border-white/[0.06] pb-4">
                 <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface">
                   Generated Image
                 </h3>

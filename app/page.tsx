@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
+import { Menu, X } from "lucide-react";
 import { Logo } from "./components/Logo";
 
 const tools = [
@@ -105,6 +106,13 @@ export default function HomePage() {
 
   const isAuthenticated = status === "authenticated";
   const isGuest = status === "unauthenticated";
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navLinks = [
+    { label: "Tools", href: "/chat" },
+    { label: "Pricing", href: "/pricing" },
+    ...(isAuthenticated ? [{ label: "Dashboard", href: "/dashboard" }] : []),
+  ];
 
   return (
     <div className="min-h-screen bg-[#0b0f19] text-white flex flex-col relative overflow-hidden">
@@ -113,8 +121,86 @@ export default function HomePage() {
       <div className="absolute w-[600px] h-[600px] bg-[radial-gradient(circle,rgba(66,133,244,0.1)_0%,rgba(11,15,25,0)_70%)] rounded-full top-[20%] -right-[200px] pointer-events-none" />
       <div className="absolute w-[600px] h-[600px] bg-[radial-gradient(circle,rgba(110,56,255,0.12)_0%,rgba(11,15,25,0)_70%)] rounded-full -bottom-[300px] left-[20%] pointer-events-none" />
 
+      {/* Mobile menu overlay */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm md:hidden"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              className="absolute right-0 top-0 bottom-0 w-64 bg-[#111827]/95 backdrop-blur-xl border-l border-white/10 p-6 flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-8">
+                <span className="text-lg font-bold tracking-tight">Menu</span>
+                <button
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="p-2 rounded-lg bg-white/5 border border-white/10 text-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <nav className="flex flex-col gap-2 flex-1">
+                {navLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="px-4 py-3 rounded-xl text-white/80 hover:text-white hover:bg-white/5 transition-colors font-medium"
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+                {!isAuthenticated && (
+                  <>
+                    <div className="h-px bg-white/10 my-2" />
+                    <Link
+                      href="/login"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="px-4 py-3 rounded-xl text-white/80 hover:text-white hover:bg-white/5 transition-colors font-medium"
+                    >
+                      Login
+                    </Link>
+                    <Link
+                      href="/signup"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="px-4 py-3 rounded-xl bg-gradient-to-r from-violet-500 to-blue-500 text-white font-semibold text-center"
+                    >
+                      Start Free
+                    </Link>
+                  </>
+                )}
+              </nav>
+
+              {usage && isGuest && (
+                <div className="mt-auto pt-4 border-t border-white/10">
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-white/10 bg-white/5 text-sm text-gray-300">
+                    <span className="material-symbols-outlined text-blue-400 text-[18px]">data_usage</span>
+                    <span>
+                      Free uses left:{" "}
+                      <span className="text-blue-400 font-semibold">
+                        {usage.remaining}/{usage.limit}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
-      <header className="w-full px-6 py-4 flex items-center justify-between z-10 border-b border-white/5 bg-[#0b0f19]/80 backdrop-blur-md sticky top-0">
+      <header className="w-full px-4 md:px-6 py-4 flex items-center justify-between z-10 border-b border-white/5 bg-[#0b0f19]/80 backdrop-blur-md sticky top-0">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-blue-600 flex items-center justify-center">
             <Logo className="w-5 h-5 text-white" />
@@ -130,7 +216,7 @@ export default function HomePage() {
           )}
         </nav>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           {usage && isGuest && (
             <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10 bg-white/5 text-sm text-gray-300">
               <span className="material-symbols-outlined text-blue-400 text-[18px]">data_usage</span>
@@ -143,11 +229,20 @@ export default function HomePage() {
             </div>
           )}
 
+          {/* Mobile hamburger */}
+          <button
+            className="md:hidden p-2 rounded-lg bg-white/5 border border-white/10 text-white"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Toggle menu"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+
           {isAuthenticated ? (
-            <div className="flex items-center gap-3">
+            <div className="hidden sm:flex items-center gap-3">
               <Link
                 href="/dashboard"
-                className="hidden sm:block px-5 py-2 text-sm font-medium text-white hover:bg-white/10 rounded-lg transition-colors border border-white/10"
+                className="px-5 py-2 text-sm font-medium text-white hover:bg-white/10 rounded-lg transition-colors border border-white/10"
               >
                 Dashboard
               </Link>
@@ -159,10 +254,10 @@ export default function HomePage() {
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-3">
+            <div className="hidden sm:flex items-center gap-3">
               <Link
                 href="/login"
-                className="hidden sm:block px-5 py-2 text-sm font-medium text-white hover:bg-white/10 rounded-lg transition-colors border border-white/10"
+                className="px-5 py-2 text-sm font-medium text-white hover:bg-white/10 rounded-lg transition-colors border border-white/10"
               >
                 Login
               </Link>
@@ -184,7 +279,7 @@ export default function HomePage() {
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-5xl md:text-6xl font-extrabold tracking-tight mb-6"
+            className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight mb-6"
           >
             All Your{" "}
             <span className="bg-gradient-to-r from-violet-400 to-blue-400 bg-clip-text text-transparent">

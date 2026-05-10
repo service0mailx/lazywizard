@@ -203,10 +203,6 @@ function ChatContent() {
   return (
     <Layout onNewChat={handleNewChat} title="AI Chat">
       <div className="flex-1 flex flex-col min-w-0 h-[calc(100dvh-60px)] lg:h-[calc(100dvh-72px)] relative">
-        {/* Background glow */}
-        <div className="absolute w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(110,56,255,0.06)_0%,transparent_70%)] rounded-full -top-[100px] right-[10%] pointer-events-none z-0" />
-        <div className="absolute w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(86,220,245,0.05)_0%,transparent_70%)] rounded-full bottom-[10%] -left-[100px] pointer-events-none z-0" />
-
         <ScrollArea className="flex-1 relative z-10">
           <div className="max-w-3xl mx-auto px-4">
             {messages.length === 0 && (

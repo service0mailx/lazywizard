@@ -142,10 +142,6 @@ export default function SpotifyPage() {
   return (
     <Layout title="Spotify Downloader">
       <div className="flex-1 overflow-auto p-4 md:p-6 relative">
-        {/* Background glow */}
-        <div className="absolute w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(6,182,212,0.06)_0%,transparent_70%)] rounded-full -top-[100px] right-[10%] pointer-events-none z-0" />
-        <div className="absolute w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(59,130,246,0.05)_0%,transparent_70%)] rounded-full bottom-[10%] -left-[100px] pointer-events-none z-0" />
-
         <div className="max-w-6xl mx-auto relative z-10">
           {/* Page Header */}
           <motion.header
@@ -335,7 +331,7 @@ export default function SpotifyPage() {
                       {tracks.map((track, idx) => (
                         <div
                           key={`${track.name}-${idx}`}
-                          className={`flex items-center gap-3 p-3 rounded-lg transition-all border ${
+                          className={`flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg transition-all border ${
                             track.selected
                               ? "bg-cyan-500/10 border-cyan-500/20"
                               : "bg-transparent border-transparent hover:bg-white/5"
@@ -364,11 +360,11 @@ export default function SpotifyPage() {
                             <img
                               src={track.album.images[0].url}
                               alt={track.album.name}
-                              className="w-10 h-10 rounded-md object-cover shrink-0 bg-surface-container-highest"
+                              className="w-8 h-8 sm:w-10 sm:h-10 rounded-md object-cover shrink-0 bg-surface-container-highest"
                               loading="lazy"
                             />
                           ) : (
-                            <div className="w-10 h-10 rounded-md bg-surface-container-highest flex items-center justify-center shrink-0">
+                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-md bg-surface-container-highest flex items-center justify-center shrink-0">
                               <span className="material-symbols-outlined text-on-surface-variant/50 text-lg">
                                 music_note
                               </span>
@@ -383,7 +379,7 @@ export default function SpotifyPage() {
                             </p>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                             {track.status === "downloading" && (
                               <span className="animate-spin material-symbols-outlined text-cyan-400 text-sm">
                                 progress_activity
@@ -399,7 +395,7 @@ export default function SpotifyPage() {
                                 error
                               </span>
                             )}
-                            <span className="text-xs text-on-surface-variant w-10 text-right">
+                            <span className="hidden sm:block text-xs text-on-surface-variant w-10 text-right">
                               {formatDuration(track.duration_ms)}
                             </span>
                             <button

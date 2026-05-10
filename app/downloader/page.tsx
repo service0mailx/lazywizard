@@ -80,10 +80,6 @@ export default function DownloaderPage() {
   return (
     <Layout title="Social Downloader">
       <div className="flex-1 overflow-auto p-4 md:p-6 relative">
-        {/* Background glow */}
-        <div className="absolute w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(16,185,129,0.06)_0%,transparent_70%)] rounded-full -top-[100px] right-[10%] pointer-events-none z-0" />
-        <div className="absolute w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(110,56,255,0.05)_0%,transparent_70%)] rounded-full bottom-[10%] -left-[100px] pointer-events-none z-0" />
-
         <div className="max-w-3xl mx-auto relative z-10">
           {/* Page Header */}
           <motion.header
@@ -143,7 +139,7 @@ export default function DownloaderPage() {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between px-2 pb-1">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-2 pb-1">
                     <div className="flex items-center gap-2">
                       {([
                         { value: "best" as DownloadFormat, label: "Best" },
