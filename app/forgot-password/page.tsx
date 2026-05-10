@@ -39,15 +39,38 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5 pointer-events-none" />
+    <div className="min-h-screen bg-[#0b0f19] text-white flex items-center justify-center relative overflow-hidden px-4">
+      {/* Background glow orbs */}
+      <div className="absolute w-[600px] h-[600px] bg-[radial-gradient(circle,rgba(110,56,255,0.12)_0%,transparent_70%)] rounded-full -top-[200px] -left-[200px] pointer-events-none" />
+      <div className="absolute w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(66,133,244,0.08)_0%,transparent_70%)] rounded-full top-[20%] -right-[200px] pointer-events-none" />
+      <div className="absolute w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(110,56,255,0.08)_0%,transparent_70%)] rounded-full -bottom-[200px] left-[10%] pointer-events-none" />
+
+      {/* Back to home */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        className="absolute top-6 left-6 z-10"
+      >
+        <Link
+          href="/"
+          className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors text-sm font-medium"
+        >
+          <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+          Back to Home
+        </Link>
+      </motion.div>
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md"
+        className="w-full max-w-md relative z-10"
       >
         <div className="glass-panel rounded-2xl p-8 md:p-10">
           <div className="text-center mb-8">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-500/20 to-blue-600/20 border border-violet-500/20 flex items-center justify-center mx-auto mb-4 relative">
+              <div className="absolute inset-0 bg-violet-500 rounded-2xl blur-xl opacity-10" />
+              <span className="material-symbols-outlined text-violet-400 text-3xl relative">lock_reset</span>
+            </div>
             <h1 className="font-[family-name:var(--font-space-grotesk)] text-2xl font-bold text-on-surface mb-2">
               Recover Password
             </h1>
@@ -58,8 +81,8 @@ export default function ForgotPasswordPage() {
 
           {submitted ? (
             <div className="text-center space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto">
-                <span className="material-symbols-outlined text-primary text-3xl">mail</span>
+              <div className="w-14 h-14 rounded-2xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center mx-auto">
+                <span className="material-symbols-outlined text-violet-400 text-3xl">mail</span>
               </div>
               <p className="text-on-surface font-medium">Check your inbox</p>
               <p className="text-on-surface-variant text-sm">
@@ -67,7 +90,7 @@ export default function ForgotPasswordPage() {
               </p>
               <Link
                 href="/login"
-                className="inline-block mt-2 text-primary hover:underline font-medium text-sm"
+                className="inline-block mt-2 text-violet-400 hover:underline font-medium text-sm"
               >
                 Back to login
               </Link>
@@ -97,7 +120,7 @@ export default function ForgotPasswordPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 px-4 rounded-xl bg-primary text-on-primary font-semibold flex items-center justify-center gap-2 hover:shadow-[0_0_15px_rgba(208,188,255,0.4)] transition-all active:scale-95 disabled:opacity-50"
+                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-violet-500 to-blue-500 text-white font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity active:scale-95 disabled:opacity-50 shadow-lg shadow-violet-500/20"
               >
                 {loading ? (
                   <span className="material-symbols-outlined animate-spin">progress_activity</span>
@@ -108,7 +131,7 @@ export default function ForgotPasswordPage() {
 
               <div className="text-center text-sm text-on-surface-variant">
                 Remember your password?{" "}
-                <Link href="/login" className="text-primary hover:underline font-medium">
+                <Link href="/login" className="text-violet-400 hover:underline font-medium">
                   Sign in
                 </Link>
               </div>
