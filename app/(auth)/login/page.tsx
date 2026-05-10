@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, Suspense } from "react";
-import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthCard } from "../../components/AuthCard";
 
@@ -16,19 +15,40 @@ function LoginForm() {
     setLoading(true);
     setError("");
 
-    const result = await signIn("credentials", {
-      email: data.email,
-      password: data.password,
-      redirect: false,
-    });
+    try {
+      // 1. Get CSRF token
+      const csrfRes = await fetch("/api/auth/csrf");
+      const { csrfToken } = await csrfRes.json();
 
-    if (result?.error) {
-      setError("Invalid email or password");
+      // 2. POST credentials to callback endpoint
+      const body = new URLSearchParams();
+      body.append("email", data.email);
+      body.append("password", data.password);
+      body.append("csrfToken", csrfToken);
+      body.append("callbackUrl", callbackUrl);
+      body.append("json", "true");
+
+      const res = await fetch("/api/auth/callback/credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body,
+      });
+
+      const result = await res.json();
+
+      if (result.error) {
+        setError(result.error === "CredentialsSignin" ? "Invalid email or password" : result.error);
+        setLoading(false);
+        return;
+      }
+
+      // 3. Success — refresh and redirect
+      router.refresh();
+      router.push(callbackUrl);
+    } catch (e) {
+      setError("An unexpected error occurred");
       setLoading(false);
-      return;
     }
-
-    router.push(callbackUrl);
   };
 
   return (

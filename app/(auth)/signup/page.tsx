@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, Suspense } from "react";
-import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthCard } from "../../components/AuthCard";
 
@@ -31,18 +30,32 @@ function SignupForm() {
         return;
       }
 
-      const signInResult = await signIn("credentials", {
-        email: data.email,
-        password: data.password,
-        redirect: false,
+      // Auto-login after signup using direct API call
+      const csrfRes = await fetch("/api/auth/csrf");
+      const { csrfToken } = await csrfRes.json();
+
+      const body = new URLSearchParams();
+      body.append("email", data.email);
+      body.append("password", data.password);
+      body.append("csrfToken", csrfToken);
+      body.append("callbackUrl", callbackUrl);
+      body.append("json", "true");
+
+      const signInRes = await fetch("/api/auth/callback/credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body,
       });
 
-      if (signInResult?.error) {
+      const signInResult = await signInRes.json();
+
+      if (signInResult.error) {
         setError("Account created but sign-in failed. Please log in manually.");
         setLoading(false);
         return;
       }
 
+      router.refresh();
       router.push(callbackUrl);
     } catch (e) {
       setError("An unexpected error occurred");
