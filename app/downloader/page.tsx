@@ -11,6 +11,14 @@ import { UsageLimitModal } from "../components/UsageLimitModal";
 
 type DownloadFormat = "best" | "mp4" | "mp3";
 
+const platforms = [
+  { name: "YouTube", icon: "play_circle" },
+  { name: "TikTok", icon: "music_note" },
+  { name: "Instagram", icon: "photo_camera" },
+  { name: "Twitter/X", icon: "chat" },
+  { name: "Facebook", icon: "public" },
+];
+
 export default function DownloaderPage() {
   const [url, setUrl] = useState("");
   const [format, setFormat] = useState<DownloadFormat>("best");
@@ -48,7 +56,6 @@ export default function DownloaderPage() {
         return;
       }
 
-      // Trigger browser download
       const blob = await res.blob();
       const blobUrl = URL.createObjectURL(blob);
       const ext = format === "mp3" ? "mp3" : "mp4";
@@ -72,105 +79,147 @@ export default function DownloaderPage() {
 
   return (
     <Layout title="Social Downloader">
-      <main className="flex-1 overflow-auto p-4 md:p-6">
-        <div className="max-w-3xl mx-auto">
+      <div className="flex-1 overflow-auto p-4 md:p-6 relative">
+        {/* Background glow */}
+        <div className="absolute w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(16,185,129,0.06)_0%,transparent_70%)] rounded-full -top-[100px] right-[10%] pointer-events-none z-0" />
+        <div className="absolute w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(110,56,255,0.05)_0%,transparent_70%)] rounded-full bottom-[10%] -left-[100px] pointer-events-none z-0" />
+
+        <div className="max-w-3xl mx-auto relative z-10">
+          {/* Page Header */}
+          <motion.header
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center mb-8"
+          >
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-600/20 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4 relative">
+              <div className="absolute inset-0 bg-emerald-500 rounded-2xl blur-xl opacity-10" />
+              <span className="material-symbols-outlined text-emerald-400 text-3xl relative">download</span>
+            </div>
+            <h1 className="font-[family-name:var(--font-space-grotesk)] text-3xl md:text-4xl font-bold text-on-surface mb-2">
+              Social Downloader
+            </h1>
+            <p className="text-on-surface-variant max-w-md mx-auto">
+              Download videos, audio, and images from popular social platforms.
+            </p>
+          </motion.header>
+
+          {/* Platforms */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.1 }}
+            className="flex flex-wrap items-center justify-center gap-2 mb-6"
+          >
+            {platforms.map((p) => (
+              <div
+                key={p.name}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-on-surface-variant"
+              >
+                <span className="material-symbols-outlined text-[14px]">{p.icon}</span>
+                {p.name}
+              </div>
+            ))}
+          </motion.div>
+
+          {/* Input with gradient border */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass-panel rounded-2xl p-5 md:p-6 mb-4 md:mb-6"
+            transition={{ delay: 0.15 }}
+            className="glass-panel rounded-2xl p-5 md:p-6 mb-6 relative"
           >
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 rounded-lg bg-tertiary-container/10 border border-tertiary-container/20 flex items-center justify-center">
-                <span className="material-symbols-outlined text-tertiary-container text-2xl">download</span>
-              </div>
-              <div>
-                <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
-                  Download Media
-                </h2>
-                <p className="text-sm text-on-surface-variant">
-                  Paste a URL from YouTube, TikTok, Instagram, or Twitter/X.
-                </p>
+            <div className="relative">
+              <div className="absolute inset-[-2px] rounded-[18px] bg-gradient-to-r from-emerald-500 to-teal-500 opacity-60" />
+              <div className="relative bg-[#111827]/90 backdrop-blur-xl rounded-2xl p-1">
+                <form onSubmit={handleSubmit} className="space-y-3">
+                  <div className="flex items-center px-4 py-3">
+                    <span className="material-symbols-outlined text-gray-400 mr-3 text-[20px]">link</span>
+                    <input
+                      type="text"
+                      value={url}
+                      onChange={(e) => setUrl(e.target.value)}
+                      placeholder="Paste a video or post URL..."
+                      className="w-full bg-transparent border-none text-on-surface placeholder:text-gray-500 focus:ring-0 outline-none text-base"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between px-2 pb-1">
+                    <div className="flex items-center gap-2">
+                      {([
+                        { value: "best" as DownloadFormat, label: "Best" },
+                        { value: "mp4" as DownloadFormat, label: "MP4" },
+                        { value: "mp3" as DownloadFormat, label: "MP3" },
+                      ]).map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setFormat(opt.value)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                            format === opt.value
+                              ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/20"
+                              : "bg-white/5 text-on-surface-variant hover:bg-white/10 border border-white/10"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={loading || !url.trim()}
+                      className="py-2.5 px-6 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
+                    >
+                      {loading ? (
+                        <>
+                          <span className="material-symbols-outlined animate-spin">progress_activity</span>
+                          Downloading...
+                        </>
+                      ) : (
+                        <>
+                          <span className="material-symbols-outlined">download</span>
+                          Download
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <input
-                type="text"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://..."
-                className="w-full bg-surface-container-low border border-white/10 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:border-secondary focus:shadow-[0_0_15px_rgba(93,230,255,0.2)] transition-all outline-none"
-              />
-
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-on-surface-variant">Format:</span>
-                {([
-                  { value: "best", label: "Best Quality" },
-                  { value: "mp4", label: "MP4 Video" },
-                  { value: "mp3", label: "MP3 Audio" },
-                ] as { value: DownloadFormat; label: string }[]).map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setFormat(opt.value)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all ${
-                      format === opt.value
-                        ? "bg-primary text-on-primary"
-                        : "bg-surface-container-highest text-on-surface-variant hover:bg-white/5"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading || !url.trim()}
-                className="w-full py-3 px-4 rounded-lg bg-tertiary-container text-on-tertiary-container font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <>
-                    <span className="material-symbols-outlined animate-spin">progress_activity</span>
-                    Downloading...
-                  </>
-                ) : (
-                  <>
-                    <span className="material-symbols-outlined">download</span>
-                    Download
-                  </>
-                )}
-              </button>
-            </form>
           </motion.div>
 
+          {/* Error */}
           {error && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="glass-panel rounded-2xl p-4 border-l-4 border-destructive mb-4 md:mb-6"
+              className="glass-panel rounded-2xl p-4 border-l-4 border-destructive mb-6"
             >
               <p className="text-destructive">{error}</p>
             </motion.div>
           )}
 
+          {/* Success */}
           {result && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="glass-panel rounded-2xl p-5 md:p-6 border-l-4 border-green-400"
+              className="glass-panel rounded-2xl p-5 md:p-6 border border-green-500/20 relative overflow-hidden"
             >
-              <div className="flex items-center gap-2 mb-2">
-                <span className="material-symbols-outlined text-green-400">check_circle</span>
-                <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface">
-                  Download Complete
-                </h3>
+              <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-green-500/5 rounded-full blur-2xl pointer-events-none" />
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-xl bg-green-500/10 border border-green-500/20 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-green-400 text-xl">check_circle</span>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-on-surface">Download Complete</h3>
+                  <p className="text-sm text-on-surface-variant">{result}</p>
+                </div>
               </div>
-              <p className="text-sm text-on-surface-variant">{result}</p>
             </motion.div>
           )}
         </div>
-      </main>
+      </div>
       <UsageBadge remaining={usage?.remaining ?? 0} limit={usage?.limit ?? 0} visible={showBadge} />
       <UsageLimitModal isOpen={showModal} onClose={() => setShowModal(false)} />
     </Layout>

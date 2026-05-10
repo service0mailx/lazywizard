@@ -11,10 +11,10 @@ import { UsageLimitModal } from "../components/UsageLimitModal";
 
 type SourceType = "youtube" | "facebook" | "direct";
 
-const sources: { id: SourceType; label: string; icon: string; placeholder: string }[] = [
-  { id: "youtube", label: "YouTube", icon: "play_circle", placeholder: "https://youtube.com/watch?v=..." },
-  { id: "facebook", label: "Facebook", icon: "public", placeholder: "https://facebook.com/..." },
-  { id: "direct", label: "Direct Link", icon: "music_note", placeholder: "https://example.com/video.mp4" },
+const sources: { id: SourceType; label: string; icon: string; placeholder: string; gradient: string }[] = [
+  { id: "youtube", label: "YouTube", icon: "play_circle", placeholder: "https://youtube.com/watch?v=...", gradient: "from-red-500 to-orange-500" },
+  { id: "facebook", label: "Facebook", icon: "public", placeholder: "https://facebook.com/...", gradient: "from-blue-500 to-indigo-500" },
+  { id: "direct", label: "Direct", icon: "music_note", placeholder: "https://example.com/video.mp4", gradient: "from-violet-500 to-purple-500" },
 ];
 
 export default function TranscriptPage() {
@@ -63,43 +63,49 @@ export default function TranscriptPage() {
 
   return (
     <Layout title="Media Transcript">
-      <div className="flex-1 overflow-auto p-4 md:p-6">
-        <div className="max-w-5xl mx-auto">
-          <header className="mb-6 md:mb-8">
-            <h1 className="font-[family-name:var(--font-space-grotesk)] text-2xl md:text-4xl font-bold text-on-surface mb-3 flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary text-3xl md:text-4xl" style={{ fontVariationSettings: "'FILL' 1" }}>
-                graphic_eq
-              </span>
+      <div className="flex-1 overflow-auto p-4 md:p-6 relative">
+        {/* Background glow */}
+        <div className="absolute w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(245,158,11,0.06)_0%,transparent_70%)] rounded-full -top-[100px] right-[10%] pointer-events-none z-0" />
+        <div className="absolute w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(110,56,255,0.05)_0%,transparent_70%)] rounded-full bottom-[10%] -left-[100px] pointer-events-none z-0" />
+
+        <div className="max-w-5xl mx-auto relative z-10">
+          {/* Page Header */}
+          <motion.header
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center mb-8"
+          >
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500/20 to-orange-600/20 border border-amber-500/20 flex items-center justify-center mx-auto mb-4 relative">
+              <div className="absolute inset-0 bg-amber-500 rounded-2xl blur-xl opacity-10" />
+              <span className="material-symbols-outlined text-amber-400 text-3xl relative">graphic_eq</span>
+            </div>
+            <h1 className="font-[family-name:var(--font-space-grotesk)] text-3xl md:text-4xl font-bold text-on-surface mb-2">
               Media Transcription
             </h1>
-            <p className="text-base md:text-lg text-on-surface-variant max-w-2xl leading-relaxed">
-              Extract high-accuracy transcripts from YouTube, Facebook, or direct media links using advanced AI processing.
+            <p className="text-on-surface-variant max-w-md mx-auto">
+              Extract high-accuracy transcripts from YouTube, Facebook, or direct media links.
             </p>
-          </header>
+          </motion.header>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
-            {/* Left: Input & Controls */}
+            {/* Left: Input */}
             <div className="lg:col-span-5 flex flex-col gap-4">
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
                 className="glass-panel rounded-2xl p-5 md:p-6"
               >
-                <h2 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface mb-4 flex items-center gap-2 border-b border-white/[0.06] pb-3">
-                  <span className="material-symbols-outlined text-secondary">link</span>
-                  Source Configuration
-                </h2>
-
                 {/* Source tabs */}
                 <div className="grid grid-cols-3 gap-2 mb-4">
                   {sources.map((s) => (
                     <button
                       key={s.id}
                       onClick={() => { setSource(s.id); setUrl(""); setTranscript(""); setError(""); }}
-                      className={`rounded-lg border p-3 flex flex-col items-center gap-1 transition-all ${
+                      className={`rounded-xl border p-3 flex flex-col items-center gap-1 transition-all ${
                         source === s.id
-                          ? "border-secondary bg-secondary/10 text-secondary"
-                          : "border-outline-variant text-on-surface-variant hover:bg-white/5"
+                          ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                          : "border-white/10 text-on-surface-variant hover:bg-white/5 hover:border-white/20"
                       }`}
                     >
                       <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>{s.icon}</span>
@@ -108,64 +114,59 @@ export default function TranscriptPage() {
                   ))}
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="relative">
-                    <span className="material-symbols-outlined text-outline absolute left-3 top-1/2 -translate-y-1/2">link</span>
-                    <input
-                      type="text"
-                      value={url}
-                      onChange={(e) => setUrl(e.target.value)}
-                      placeholder={activeSource.placeholder}
-                      className="w-full bg-surface-container-low border border-outline-variant rounded-lg py-3 pl-10 pr-4 text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary/50 transition-all placeholder:text-outline"
-                    />
+                {/* Gradient border input */}
+                <div className="relative mb-4">
+                  <div className="absolute inset-[-2px] rounded-[18px] bg-gradient-to-r from-amber-500 to-orange-500 opacity-60" />
+                  <div className="relative bg-[#111827]/90 backdrop-blur-xl rounded-2xl p-1">
+                    <form onSubmit={handleSubmit} className="space-y-3">
+                      <div className="flex items-center px-4 py-3">
+                        <span className="material-symbols-outlined text-gray-400 mr-3 text-[20px]">link</span>
+                        <input
+                          type="text"
+                          value={url}
+                          onChange={(e) => setUrl(e.target.value)}
+                          placeholder={activeSource.placeholder}
+                          className="w-full bg-transparent border-none text-on-surface placeholder:text-gray-500 focus:ring-0 outline-none text-base"
+                        />
+                      </div>
+                      <div className="px-2 pb-1">
+                        <button
+                          type="submit"
+                          disabled={loading || !url.trim()}
+                          className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20"
+                        >
+                          {loading ? (
+                            <>
+                              <span className="material-symbols-outlined animate-spin">progress_activity</span>
+                              Transcribing...
+                            </>
+                          ) : (
+                            <>
+                              <span className="material-symbols-outlined">auto_awesome</span>
+                              Transcribe
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </form>
                   </div>
+                </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-semibold text-on-surface-variant uppercase tracking-wider">AI Model Options</span>
-                    <span className="bg-secondary/15 text-secondary border border-secondary/30 px-2 py-1 rounded-full text-[10px] font-semibold flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[12px] animate-pulse">bolt</span>
-                      Fast
-                    </span>
+                {/* Status */}
+                <div className="glass-panel rounded-xl p-4 relative overflow-hidden">
+                  <div className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.25)_50%)] bg-[length:100%_4px] pointer-events-none opacity-20 z-0" />
+                  <div className="flex items-center justify-between z-10 relative">
+                    <span className="text-on-surface text-sm">{loading ? "Processing..." : "System Idle"}</span>
+                    <div className="flex items-center gap-1">
+                      <span className={`w-2 h-2 rounded-full ${loading ? "bg-amber-400 animate-pulse" : "bg-gray-500"}`} />
+                      <span className="text-[13px] font-semibold text-on-surface-variant">{loading ? "Running" : "Ready"}</span>
+                    </div>
                   </div>
-
-                  <button
-                    type="submit"
-                    disabled={loading || !url.trim()}
-                    className="w-full py-3 px-4 rounded-lg bg-primary text-on-primary font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(208,188,255,0.2)] hover:shadow-[0_0_25px_rgba(208,188,255,0.4)] active:scale-95"
-                  >
-                    {loading ? (
-                      <span className="flex items-center gap-2">
-                        <span className="material-symbols-outlined animate-spin">progress_activity</span>
-                        Transcribing...
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-2">
-                        <span className="material-symbols-outlined">auto_awesome</span>
-                        Start Transcription
-                      </span>
-                    )}
-                  </button>
-                </form>
+                  <div className="w-full h-1 bg-surface-container-highest rounded-full overflow-hidden z-10 relative mt-2">
+                    <div className={`h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500 ${loading ? "w-full animate-pulse" : "w-0"}`} />
+                  </div>
+                </div>
               </motion.div>
-
-              {/* Status card */}
-              <div className="glass-panel rounded-2xl p-4 relative overflow-hidden">
-                <div className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.25)_50%)] bg-[length:100%_4px] pointer-events-none opacity-20 z-0" />
-                <h3 className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-[0.12em] z-10 flex items-center gap-1.5 mb-3">
-                  <span className="material-symbols-outlined text-sm">memory</span>
-                  Processing Engine Status
-                </h3>
-                <div className="flex items-center justify-between z-10">
-                  <span className="text-on-surface">{loading ? "Processing..." : "System Idle"}</span>
-                  <div className="flex items-center gap-1">
-                    <span className={`w-2 h-2 rounded-full ${loading ? "bg-secondary animate-pulse" : "bg-outline"}`} />
-                    <span className="text-[13px] font-semibold text-on-surface-variant">{loading ? "Running" : "0%"}</span>
-                  </div>
-                </div>
-                <div className="w-full h-1 bg-surface-container-highest rounded-full overflow-hidden z-10 mt-2">
-                  <div className={`h-full bg-secondary rounded-full transition-all duration-500 ${loading ? "w-full animate-pulse" : "w-0"}`} />
-                </div>
-              </div>
             </div>
 
             {/* Right: Output */}
@@ -173,12 +174,12 @@ export default function TranscriptPage() {
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 }}
+                transition={{ delay: 0.15 }}
                 className="glass-panel rounded-2xl flex flex-col flex-1 relative overflow-hidden"
               >
                 <div className="p-4 border-b border-white/[0.04] flex items-center justify-between bg-surface-container/80">
                   <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">notes</span>
+                    <span className="material-symbols-outlined text-amber-400">notes</span>
                     <h3 className="font-[family-name:var(--font-space-grotesk)] text-base font-semibold text-on-surface">
                       Transcript Output
                     </h3>
@@ -187,7 +188,7 @@ export default function TranscriptPage() {
                     <button
                       onClick={() => transcript && navigator.clipboard.writeText(transcript)}
                       disabled={!transcript}
-                      className="p-1.5 text-on-surface-variant hover:text-secondary hover:bg-secondary/10 rounded transition-colors disabled:opacity-30"
+                      className="p-1.5 text-on-surface-variant hover:text-amber-400 hover:bg-amber-500/10 rounded transition-colors disabled:opacity-30"
                       title="Copy to Clipboard"
                     >
                       <span className="material-symbols-outlined text-sm">content_copy</span>
@@ -202,7 +203,7 @@ export default function TranscriptPage() {
                         a.click();
                       }}
                       disabled={!transcript}
-                      className="p-1.5 text-on-surface-variant hover:text-secondary hover:bg-secondary/10 rounded transition-colors disabled:opacity-30"
+                      className="p-1.5 text-on-surface-variant hover:text-amber-400 hover:bg-amber-500/10 rounded transition-colors disabled:opacity-30"
                       title="Export as TXT"
                     >
                       <span className="material-symbols-outlined text-sm">download</span>
@@ -212,9 +213,7 @@ export default function TranscriptPage() {
 
                 <div className="flex-1 p-4 md:p-6 overflow-y-auto max-h-[60vh] lg:max-h-none">
                   {transcript ? (
-                    <pre className="whitespace-pre-wrap text-sm text-on-surface-variant leading-relaxed">
-                      {transcript}
-                    </pre>
+                    <pre className="whitespace-pre-wrap text-sm text-on-surface-variant leading-relaxed">{transcript}</pre>
                   ) : error ? (
                     <div className="flex flex-col items-center justify-center text-center h-full px-4">
                       <div className="w-14 h-14 rounded-2xl bg-destructive/10 border border-destructive/15 flex items-center justify-center mb-3">
@@ -226,20 +225,18 @@ export default function TranscriptPage() {
                   ) : (
                     <div className="flex flex-col items-center justify-center text-center h-full px-4">
                       <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-surface-container-highest flex items-center justify-center mb-4 border border-white/[0.04] relative">
-                        <div className="absolute inset-0 rounded-full border border-primary/15 animate-[spin_4s_linear_infinite]" />
+                        <div className="absolute inset-0 rounded-full border border-amber-400/20 animate-[spin_4s_linear_infinite]" />
                         <span className="material-symbols-outlined text-3xl md:text-4xl text-on-surface-variant/50">subtitles_off</span>
                       </div>
-                      <h4 className="font-[family-name:var(--font-space-grotesk)] text-lg text-on-surface mb-1">
-                        Awaiting Media
-                      </h4>
+                      <h4 className="font-[family-name:var(--font-space-grotesk)] text-lg text-on-surface mb-1">Awaiting Media</h4>
                       <p className="text-on-surface-variant max-w-sm text-sm px-4">
-                        Paste a valid URL in the configuration panel and initialize the transcription engine to generate text here.
+                        Paste a valid URL and click Transcribe to generate text here.
                       </p>
                     </div>
                   )}
                 </div>
 
-                <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
               </motion.div>
             </div>
           </div>

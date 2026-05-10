@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { AuthCard } from "../../components/AuthCard";
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
   const [error, setError] = useState("");
@@ -26,7 +25,6 @@ function LoginForm() {
       body.append("password", data.password);
       body.append("csrfToken", csrfToken);
       body.append("callbackUrl", callbackUrl);
-      body.append("json", "true");
 
       const res = await fetch("/api/auth/callback/credentials", {
         method: "POST",
@@ -34,19 +32,17 @@ function LoginForm() {
         body,
       });
 
-      const result = await res.json();
-
-      if (result.error) {
-        setError(result.error === "CredentialsSignin" ? "Invalid email or password" : result.error);
+      // fetch follows redirects. Check final URL to determine outcome.
+      if (res.url.includes("error=")) {
+        setError("Invalid email or password");
         setLoading(false);
         return;
       }
 
-      // 3. Success — refresh and redirect
-      router.refresh();
-      router.push(callbackUrl);
+      // 3. Success — hard navigate to ensure session cookie is picked up
+      window.location.href = callbackUrl;
     } catch (e) {
-      setError("An unexpected error occurred");
+      setError("An unexpected error occurred. Please try again.");
       setLoading(false);
     }
   };

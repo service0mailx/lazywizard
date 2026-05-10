@@ -14,6 +14,7 @@ import { useGuestSession } from "../hooks/useGuestSession";
 import { useUsage } from "../hooks/useUsage";
 import { UsageBadge } from "../components/UsageBadge";
 import { UsageLimitModal } from "../components/UsageLimitModal";
+import { motion } from "framer-motion";
 
 function ChatContent() {
   const router = useRouter();
@@ -201,22 +202,47 @@ function ChatContent() {
 
   return (
     <Layout onNewChat={handleNewChat} title="AI Chat">
-      <div className="flex-1 flex flex-col min-w-0 h-[calc(100dvh-60px)] lg:h-[calc(100dvh-72px)]">
-        <ScrollArea className="flex-1">
+      <div className="flex-1 flex flex-col min-w-0 h-[calc(100dvh-60px)] lg:h-[calc(100dvh-72px)] relative">
+        {/* Background glow */}
+        <div className="absolute w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(110,56,255,0.06)_0%,transparent_70%)] rounded-full -top-[100px] right-[10%] pointer-events-none z-0" />
+        <div className="absolute w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(86,220,245,0.05)_0%,transparent_70%)] rounded-full bottom-[10%] -left-[100px] pointer-events-none z-0" />
+
+        <ScrollArea className="flex-1 relative z-10">
           <div className="max-w-3xl mx-auto px-4">
             {messages.length === 0 && (
-              <div className="flex flex-col items-center justify-center min-h-[50vh] text-center px-4">
-                <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-6 relative">
-                  <div className="absolute inset-0 bg-primary rounded-2xl blur-xl opacity-10"></div>
-                  <span className="material-symbols-outlined text-primary text-4xl relative">forum</span>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex flex-col items-center justify-center min-h-[50vh] text-center px-4"
+              >
+                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-violet-500/20 to-blue-500/20 border border-violet-500/20 flex items-center justify-center mb-6 relative">
+                  <div className="absolute inset-0 bg-violet-500 rounded-2xl blur-xl opacity-10" />
+                  <span className="material-symbols-outlined text-violet-400 text-5xl relative">auto_awesome</span>
                 </div>
-                <h2 className="font-[family-name:var(--font-space-grotesk)] text-2xl md:text-3xl font-bold text-on-surface mb-3">
-                  Welcome to AI Chat
+                <h2 className="font-[family-name:var(--font-space-grotesk)] text-3xl md:text-4xl font-bold text-on-surface mb-3">
+                  AI Chat
                 </h2>
-                <p className="text-on-surface-variant max-w-md text-base leading-relaxed">
+                <p className="text-on-surface-variant max-w-md text-base leading-relaxed mb-8">
                   Start a conversation with advanced AI models. Use the toolbar below for images, search, transcripts, and file uploads.
                 </p>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-md">
+                  {[
+                    { icon: "code", text: "Write Python code" },
+                    { icon: "image", text: "Generate an image" },
+                    { icon: "search", text: "Search the web" },
+                    { icon: "description", text: "Summarize a PDF" },
+                  ].map((suggestion) => (
+                    <button
+                      key={suggestion.text}
+                      onClick={() => handleSend(suggestion.text)}
+                      className="flex items-center gap-2 px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-on-surface-variant hover:bg-white/10 hover:text-on-surface hover:border-white/20 transition-all text-left"
+                    >
+                      <span className="material-symbols-outlined text-primary text-[18px]">{suggestion.icon}</span>
+                      {suggestion.text}
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
             )}
 
             {messages.map((message, index) => (

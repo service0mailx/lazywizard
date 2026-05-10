@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { AuthCard } from "../../components/AuthCard";
 
 function SignupForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const callbackUrl = searchParams.get("callbackUrl") || "/user";
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -39,7 +38,6 @@ function SignupForm() {
       body.append("password", data.password);
       body.append("csrfToken", csrfToken);
       body.append("callbackUrl", callbackUrl);
-      body.append("json", "true");
 
       const signInRes = await fetch("/api/auth/callback/credentials", {
         method: "POST",
@@ -47,16 +45,13 @@ function SignupForm() {
         body,
       });
 
-      const signInResult = await signInRes.json();
-
-      if (signInResult.error) {
+      if (signInRes.url.includes("error=")) {
         setError("Account created but sign-in failed. Please log in manually.");
         setLoading(false);
         return;
       }
 
-      router.refresh();
-      router.push(callbackUrl);
+      window.location.href = callbackUrl;
     } catch (e) {
       setError("An unexpected error occurred");
       setLoading(false);

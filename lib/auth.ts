@@ -41,6 +41,7 @@ export const {
           email: user.email,
           name: user.name,
           plan: user.plan,
+          isAdmin: user.isAdmin,
         };
       },
     }),
@@ -50,6 +51,7 @@ export const {
       if (user) {
         token.id = user.id;
         token.plan = user.plan;
+        token.isAdmin = user.isAdmin;
       }
       return token;
     },
@@ -57,6 +59,7 @@ export const {
       if (token) {
         session.user.id = token.id as string;
         session.user.plan = token.plan as string;
+        session.user.isAdmin = token.isAdmin as boolean;
       }
       return session;
     },

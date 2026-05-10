@@ -76,9 +76,16 @@ export function AuthCard({ mode, onSubmit, error, loading }: AuthCardProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-on-surface-variant mb-1.5">
-              Password
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-sm font-medium text-on-surface-variant">
+                Password
+              </label>
+              {mode === "login" && (
+                <Link href="/forgot-password" className="text-xs text-secondary hover:underline">
+                  Forgot password?
+                </Link>
+              )}
+            </div>
             <input
               type="password"
               value={password}

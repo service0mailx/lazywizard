@@ -1,18 +1,28 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+const AUTH_COOKIE = "authjs.session-token";
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const token = request.cookies.get(AUTH_COOKIE);
 
-  if (pathname.startsWith("/dashboard")) {
-    const token = request.cookies.get("next-auth.session-token");
+  // Protected routes — require auth
+  if (
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/user") ||
+    pathname.startsWith("/billing") ||
+    pathname.startsWith("/history")
+  ) {
     if (!token) {
-      return NextResponse.redirect(new URL("/login?callbackUrl=/dashboard", request.url));
+      return NextResponse.redirect(
+        new URL(`/login?callbackUrl=${pathname}`, request.url)
+      );
     }
   }
 
+  // Auth pages — redirect logged-in users away
   if (pathname === "/login" || pathname === "/signup") {
-    const token = request.cookies.get("next-auth.session-token");
     if (token) {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
@@ -22,5 +32,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard", "/login", "/signup"],
+  matcher: ["/dashboard", "/login", "/signup", "/user", "/billing", "/history"],
 };

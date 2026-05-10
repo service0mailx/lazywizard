@@ -20,18 +20,20 @@ interface LayoutProps {
 
 const navItems = [
   { id: "dashboard", label: "Dashboard", icon: "dashboard", href: "/dashboard" },
+  { id: "history", label: "History", icon: "history", href: "/history" },
+  { id: "billing", label: "Billing", icon: "receipt_long", href: "/billing" },
+  { id: "chat", label: "AI Chat", icon: "forum", href: "/chat" },
+  { id: "image", label: "Image Generator", icon: "image", href: "/image" },
   { id: "downloader", label: "Social Downloader", icon: "download", href: "/downloader" },
   { id: "transcript", label: "Media Transcript", icon: "graphic_eq", href: "/transcript" },
   { id: "spotify", label: "Spotify Downloader", icon: "music_note", href: "/spotify" },
-  { id: "chat", label: "AI Chat", icon: "forum", href: "/chat" },
-  { id: "image", label: "Image Generator", icon: "image", href: "/image" },
   { id: "pricing", label: "Pricing", icon: "payments", href: "/pricing" },
-  { id: "settings", label: "Settings", icon: "settings", href: "/settings" },
 ];
 
 export function Layout({ children, onNewChat, title }: LayoutProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, status } = useSession();
@@ -43,6 +45,10 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
 
   useEffect(() => {
     setMounted(true);
+    const check = () => setIsMobile(window.innerWidth < 1024);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
   }, []);
 
   const isActive = (href: string) => {
@@ -86,11 +92,11 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
       <motion.aside
         initial={false}
         animate={{
-          x: isOpen ? 0 : -256,
+          x: isMobile ? (isOpen ? 0 : -256) : 0,
         }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className={`fixed inset-y-0 left-0 z-50 w-64 flex flex-col transition-transform lg:translate-x-0 ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 z-50 w-64 flex flex-col ${
+          isMobile ? (isOpen ? "translate-x-0" : "-translate-x-full") : "lg:translate-x-0"
         } bg-surface-container/60 backdrop-blur-xl border-r border-white/10 shadow-xl`}
       >
         <div className="flex items-center gap-3 p-6">
@@ -150,14 +156,14 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
 
         <div className="mt-auto border-t border-white/5 pt-4 px-3 pb-6">
           {isAuthenticated && session?.user && (
-            <div className="mb-3 px-4 py-2">
+            <Link href="/user" className="mb-3 px-4 py-2 block hover:bg-white/[0.04] rounded-xl transition-colors">
               <p className="text-sm font-medium text-on-surface truncate">
                 {session.user.name || session.user.email}
               </p>
               <p className="text-xs text-on-surface-variant capitalize">
                 {session.user.plan || "free"} plan
               </p>
-            </div>
+            </Link>
           )}
 
           <nav className="flex flex-col gap-1">
@@ -248,18 +254,22 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
               </Link>
             )}
             <Link
-              href="/settings"
+              href="/user"
               className={`p-2 rounded-xl transition-all duration-200 ${
-                pathname === "/settings"
+                pathname === "/user"
                   ? "text-primary bg-primary/10"
                   : "text-on-surface-variant hover:bg-white/[0.04] hover:text-on-surface"
               }`}
             >
-              <span className="material-symbols-outlined text-[20px]">settings</span>
+              <span className="material-symbols-outlined text-[20px]">person</span>
             </Link>
-            <div className="w-8 h-8 rounded-full bg-surface-container-high border border-white/[0.08] overflow-hidden cursor-pointer flex items-center justify-center">
-              <span className="material-symbols-outlined text-on-surface-variant text-[18px]">person</span>
-            </div>
+            <Link href="/user">
+              <div className={`w-8 h-8 rounded-full border overflow-hidden cursor-pointer flex items-center justify-center transition-colors ${
+                pathname === "/user" ? "bg-primary/10 border-primary/30" : "bg-surface-container-high border-white/[0.08]"
+              }`}>
+                <span className={`material-symbols-outlined text-[18px] ${pathname === "/user" ? "text-primary" : "text-on-surface-variant"}`}>person</span>
+              </div>
+            </Link>
           </div>
         </header>
 
