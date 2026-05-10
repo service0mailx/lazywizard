@@ -10,6 +10,7 @@ import { Logo } from "./Logo";
 import { useChatStore } from "../hooks/useChat";
 import { useSessionStore } from "../hooks/useSessionStore";
 import { useSessionCleanup } from "../hooks/useSessionCleanup";
+import { useGuestSession } from "../hooks/useGuestSession";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -38,6 +39,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
   const { clearMessages } = useChatStore();
   const { siteName } = useSessionStore();
   useSessionCleanup();
+  useGuestSession();
 
   useEffect(() => {
     setMounted(true);

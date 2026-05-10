@@ -5,6 +5,10 @@ import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
 import { isExpired } from "../hooks/useSessionStore";
 import { useActivityStore } from "../hooks/useActivityStore";
+import { useGuestSession } from "../hooks/useGuestSession";
+import { useUsage } from "../hooks/useUsage";
+import { UsageBadge } from "../components/UsageBadge";
+import { UsageLimitModal } from "../components/UsageLimitModal";
 
 interface ImageSession {
   imageUrl: string;
@@ -60,6 +64,9 @@ export default function ImagePage() {
   const [downloaded, setDownloaded] = useState(false);
   const [remaining, setRemaining] = useState(-1);
   const { addActivity } = useActivityStore();
+  useGuestSession();
+  const { usage, showBadge, showModal, setShowModal, checkUsage } = useUsage();
+  const sessionId = typeof window !== "undefined" ? localStorage.getItem("guest-session-id") || "" : "";
 
   // Restore from sessionStorage on mount
   useEffect(() => {
@@ -94,6 +101,10 @@ export default function ImagePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!prompt.trim()) return;
+
+    const allowed = await checkUsage("image");
+    if (!allowed) return;
+
     setLoading(true);
     setError("");
     setImageUrl("");
@@ -103,7 +114,7 @@ export default function ImagePage() {
     try {
       const res = await fetch("/api/image", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-guest-session-id": sessionId },
         body: JSON.stringify({ prompt: prompt.trim(), width: 1024, height: 1024 }),
       });
       const data = await res.json();
@@ -244,6 +255,8 @@ export default function ImagePage() {
           )}
         </div>
       </main>
+      <UsageBadge remaining={usage?.remaining ?? 0} limit={usage?.limit ?? 0} visible={showBadge} />
+      <UsageLimitModal isOpen={showModal} onClose={() => setShowModal(false)} />
     </Layout>
   );
 }

@@ -10,6 +10,10 @@ import { TypingIndicator } from "../components/TypingIndicator";
 import { useChatStore } from "../hooks/useChat";
 import { useActivityStore } from "../hooks/useActivityStore";
 import { useSearchParams } from "next/navigation";
+import { useGuestSession } from "../hooks/useGuestSession";
+import { useUsage } from "../hooks/useUsage";
+import { UsageBadge } from "../components/UsageBadge";
+import { UsageLimitModal } from "../components/UsageLimitModal";
 
 function ChatContent() {
   const router = useRouter();
@@ -20,6 +24,9 @@ function ChatContent() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("q");
   const [started, setStarted] = useState(false);
+  useGuestSession();
+  const { usage, showBadge, showModal, setShowModal, checkUsage } = useUsage();
+  const sessionId = typeof window !== "undefined" ? localStorage.getItem("guest-session-id") || "" : "";
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -35,6 +42,9 @@ function ChatContent() {
   }, [initialQuery]);
 
   const handleSend = async (content: string) => {
+    const allowed = await checkUsage("chat");
+    if (!allowed) return;
+
     const userMsg = {
       id: Date.now().toString(),
       role: "user" as const,
@@ -55,7 +65,7 @@ function ChatContent() {
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-guest-session-id": sessionId },
         body: JSON.stringify({
           messages: [
             ...messages.map((m) => ({ role: m.role, content: m.content })),
@@ -86,6 +96,9 @@ function ChatContent() {
 
     if (action === "search" && typeof payload === "string") {
       const query = payload;
+      const allowed = await checkUsage("search");
+      if (!allowed) return;
+
       addActivity({ type: "search", label: `Search: ${query.slice(0, 60)}`, tag: "Search" });
       const userMsg = {
         id: Date.now().toString(),
@@ -98,7 +111,7 @@ function ChatContent() {
       try {
         const res = await fetch("/api/search", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-guest-session-id": sessionId },
           body: JSON.stringify({ query }),
         });
         const data = await res.json();
@@ -130,6 +143,9 @@ function ChatContent() {
 
     if (action === "upload" && payload instanceof File) {
       const file = payload;
+      const allowed = await checkUsage("upload");
+      if (!allowed) return;
+
       addActivity({ type: "upload", label: `Upload: ${file.name}`, tag: "File" });
 
       const userMsg = {
@@ -146,6 +162,7 @@ function ChatContent() {
 
         const res = await fetch("/api/upload", {
           method: "POST",
+          headers: { "x-guest-session-id": sessionId },
           body: formData,
         });
         const data = await res.json();
@@ -217,6 +234,8 @@ function ChatContent() {
 
         <MessageInput onSend={handleSend} onAction={handleAction} isLoading={isLoading} />
       </div>
+      <UsageBadge remaining={usage?.remaining ?? 0} limit={usage?.limit ?? 0} visible={showBadge} />
+      <UsageLimitModal isOpen={showModal} onClose={() => setShowModal(false)} />
     </Layout>
   );
 }

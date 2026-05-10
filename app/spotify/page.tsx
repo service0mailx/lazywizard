@@ -4,6 +4,10 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
 import { useActivityStore } from "../hooks/useActivityStore";
+import { useGuestSession } from "../hooks/useGuestSession";
+import { useUsage } from "../hooks/useUsage";
+import { UsageBadge } from "../components/UsageBadge";
+import { UsageLimitModal } from "../components/UsageLimitModal";
 
 interface Track {
   name: string;
@@ -23,10 +27,17 @@ export default function SpotifyPage() {
   const [convertToMp3, setConvertToMp3] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const { addActivity } = useActivityStore();
+  useGuestSession();
+  const { usage, showBadge, showModal, setShowModal, checkUsage } = useUsage();
+  const sessionId = typeof window !== "undefined" ? localStorage.getItem("guest-session-id") || "" : "";
 
   const handleFetch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!url.trim()) return;
+
+    const allowed = await checkUsage("spotify");
+    if (!allowed) return;
+
     setLoading(true);
     setError("");
     setTracks([]);
@@ -34,7 +45,7 @@ export default function SpotifyPage() {
     try {
       const res = await fetch("/api/spotify/playlist", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-guest-session-id": sessionId },
         body: JSON.stringify({ url: url.trim() }),
       });
       const data = await res.json();
@@ -64,6 +75,9 @@ export default function SpotifyPage() {
   const selectedCount = tracks.filter((t) => t.selected).length;
 
   const downloadSingle = async (track: Track) => {
+    const allowed = await checkUsage("spotify");
+    if (!allowed) return;
+
     setTracks((prev) =>
       prev.map((t) => (t.name === track.name ? { ...t, status: "downloading" } : t))
     );
@@ -71,7 +85,7 @@ export default function SpotifyPage() {
     try {
       const res = await fetch("/api/spotify/download", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-guest-session-id": sessionId },
         body: JSON.stringify({
           tracks: [{ name: track.name, artists: track.artists }],
           convertToMp3,
@@ -413,6 +427,8 @@ export default function SpotifyPage() {
           </div>
         </div>
       </div>
+      <UsageBadge remaining={usage?.remaining ?? 0} limit={usage?.limit ?? 0} visible={showBadge} />
+      <UsageLimitModal isOpen={showModal} onClose={() => setShowModal(false)} />
     </Layout>
   );
 }

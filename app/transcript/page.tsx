@@ -4,6 +4,10 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
 import { useActivityStore } from "../hooks/useActivityStore";
+import { useGuestSession } from "../hooks/useGuestSession";
+import { useUsage } from "../hooks/useUsage";
+import { UsageBadge } from "../components/UsageBadge";
+import { UsageLimitModal } from "../components/UsageLimitModal";
 
 type SourceType = "youtube" | "facebook" | "direct";
 
@@ -20,12 +24,19 @@ export default function TranscriptPage() {
   const [error, setError] = useState("");
   const [source, setSource] = useState<SourceType>("youtube");
   const { addActivity } = useActivityStore();
+  useGuestSession();
+  const { usage, showBadge, showModal, setShowModal, checkUsage } = useUsage();
+  const sessionId = typeof window !== "undefined" ? localStorage.getItem("guest-session-id") || "" : "";
 
   const activeSource = sources.find((s) => s.id === source)!;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!url.trim()) return;
+
+    const allowed = await checkUsage("transcript");
+    if (!allowed) return;
+
     setLoading(true);
     setError("");
     setTranscript("");
@@ -33,7 +44,7 @@ export default function TranscriptPage() {
     try {
       const res = await fetch("/api/transcript", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-guest-session-id": sessionId },
         body: JSON.stringify({ url: url.trim() }),
       });
       const data = await res.json();
@@ -234,6 +245,8 @@ export default function TranscriptPage() {
           </div>
         </div>
       </div>
+      <UsageBadge remaining={usage?.remaining ?? 0} limit={usage?.limit ?? 0} visible={showBadge} />
+      <UsageLimitModal isOpen={showModal} onClose={() => setShowModal(false)} />
     </Layout>
   );
 }
