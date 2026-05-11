@@ -85,13 +85,13 @@ export default function DownloaderPage() {
           <motion.header
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-center mb-8"
+            className="text-center mb-6 md:mb-8"
           >
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-600/20 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4 relative">
+            <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-600/20 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4 relative">
               <div className="absolute inset-0 bg-emerald-500 rounded-2xl blur-xl opacity-10" />
-              <span className="material-symbols-outlined text-emerald-400 text-3xl relative">download</span>
+              <span className="material-symbols-outlined text-emerald-400 text-2xl md:text-3xl relative">download</span>
             </div>
-            <h1 className="font-[family-name:var(--font-space-grotesk)] text-3xl md:text-4xl font-bold text-on-surface mb-2">
+            <h1 className="font-[family-name:var(--font-space-grotesk)] text-2xl md:text-4xl font-bold text-on-surface mb-2">
               Social Downloader
             </h1>
             <p className="text-on-surface-variant max-w-md mx-auto">
@@ -122,7 +122,7 @@ export default function DownloaderPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15 }}
-            className="glass-panel rounded-2xl p-5 md:p-6 mb-6 relative"
+            className="glass-panel rounded-2xl p-4 md:p-6 mb-6 relative"
           >
             <div className="relative">
               <div className="absolute inset-[-2px] rounded-[18px] bg-gradient-to-r from-emerald-500 to-teal-500 opacity-60" />
@@ -164,7 +164,7 @@ export default function DownloaderPage() {
                     <button
                       type="submit"
                       disabled={loading || !url.trim()}
-                      className="py-2.5 px-6 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
+                      className="w-full sm:w-auto py-2.5 px-6 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
                     >
                       {loading ? (
                         <>
@@ -200,7 +200,7 @@ export default function DownloaderPage() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="glass-panel rounded-2xl p-5 md:p-6 border border-green-500/20 relative overflow-hidden"
+              className="glass-panel rounded-2xl p-4 md:p-6 border border-green-500/20 relative overflow-hidden"
             >
               <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-green-500/5 rounded-full blur-2xl pointer-events-none" />
               <div className="flex items-center gap-3 mb-2">

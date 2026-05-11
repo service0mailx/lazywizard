@@ -7,12 +7,13 @@ import { useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { Menu, X } from "lucide-react";
 import { Logo } from "./components/Logo";
+import { ToolSelectorModal } from "./components/ToolSelectorModal";
 
 const tools = [
   {
     id: "chat",
     name: "AI Chat",
-    description: "Conversational models for coding, writing, and brainstorming.",
+    description: "Ask, write, code and brainstorm.",
     icon: "forum",
     href: "/chat",
     badge: "GPT-4o",
@@ -21,7 +22,7 @@ const tools = [
   {
     id: "image",
     name: "Image Generator",
-    description: "Create stunning visuals from text prompts using diffusion models.",
+    description: "Create visuals from text prompts.",
     icon: "image",
     href: "/image",
     badge: "DALL-E",
@@ -30,7 +31,7 @@ const tools = [
   {
     id: "transcript",
     name: "Media Transcript",
-    description: "Extract transcripts from YouTube, Facebook, or direct media links.",
+    description: "Turn audio or video into text.",
     icon: "graphic_eq",
     href: "/transcript",
     badge: "Whisper",
@@ -39,7 +40,7 @@ const tools = [
   {
     id: "downloader",
     name: "Social Downloader",
-    description: "Fetch video, MP3, or images from major social platforms.",
+    description: "Download videos, audio and images.",
     icon: "download",
     href: "/downloader",
     badge: "yt-dlp",
@@ -48,21 +49,12 @@ const tools = [
   {
     id: "spotify",
     name: "Spotify Downloader",
-    description: "Fetch playlists and download matching tracks from YouTube Music.",
+    description: "Process Spotify music links.",
     icon: "music_note",
     href: "/spotify",
     badge: "Playlists",
     gradient: "from-cyan-500 to-blue-600",
   },
-];
-
-const toolOptions = [
-  { value: "", label: "Select Tool" },
-  { value: "chat", label: "AI Chat" },
-  { value: "image", label: "Image Generator" },
-  { value: "transcript", label: "Media Transcript" },
-  { value: "downloader", label: "Social Downloader" },
-  { value: "spotify", label: "Spotify Downloader" },
 ];
 
 interface UsageData {
@@ -78,6 +70,8 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTool, setSelectedTool] = useState("");
   const [usage, setUsage] = useState<UsageData | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [toolModalOpen, setToolModalOpen] = useState(false);
 
   useEffect(() => {
     fetch("/api/usage/today")
@@ -104,9 +98,11 @@ export default function HomePage() {
     }
   };
 
+  const selectedToolName =
+    tools.find((t) => t.id === selectedTool)?.name || "Select Tool";
+
   const isAuthenticated = status === "authenticated";
   const isGuest = status === "unauthenticated";
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
     { label: "Tools", href: "/chat" },
@@ -180,32 +176,27 @@ export default function HomePage() {
                   </>
                 )}
               </nav>
-
-              {usage && isGuest && (
-                <div className="mt-auto pt-4 border-t border-white/10">
-                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-white/10 bg-white/5 text-sm text-gray-300">
-                    <span className="material-symbols-outlined text-blue-400 text-[18px]">data_usage</span>
-                    <span>
-                      Free uses left:{" "}
-                      <span className="text-blue-400 font-semibold">
-                        {usage.remaining}/{usage.limit}
-                      </span>
-                    </span>
-                  </div>
-                </div>
-              )}
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
+      {/* Tool Selector Modal */}
+      <ToolSelectorModal
+        isOpen={toolModalOpen}
+        onClose={() => setToolModalOpen(false)}
+        tools={tools}
+        selectedTool={selectedTool}
+        onSelect={(id) => setSelectedTool(id)}
+      />
+
       {/* Header */}
-      <header className="w-full px-4 md:px-6 py-4 flex items-center justify-between z-10 border-b border-white/5 bg-[#0b0f19]/80 backdrop-blur-md sticky top-0">
+      <header className="w-full px-4 md:px-6 py-3 md:py-4 flex items-center justify-between z-10 border-b border-white/5 bg-[#0b0f19]/80 backdrop-blur-md sticky top-0">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-blue-600 flex items-center justify-center">
             <Logo className="w-5 h-5 text-white" />
           </div>
-          <span className="text-xl font-bold tracking-tight">AI Vault</span>
+          <span className="text-lg md:text-xl font-bold tracking-tight">AI Vault</span>
         </div>
 
         <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-300">
@@ -216,30 +207,27 @@ export default function HomePage() {
           )}
         </nav>
 
-        <div className="flex items-center gap-3">
-          {usage && isGuest && (
-            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10 bg-white/5 text-sm text-gray-300">
-              <span className="material-symbols-outlined text-blue-400 text-[18px]">data_usage</span>
-              <span>
-                Free uses left today:{" "}
-                <span className="text-blue-400 font-semibold">
-                  {usage.remaining}/{usage.limit}
-                </span>
-              </span>
-            </div>
+        <div className="flex items-center gap-2">
+          {/* Mobile: single account action */}
+          {isAuthenticated ? (
+            <Link
+              href="/user"
+              className="md:hidden p-2 rounded-lg bg-white/5 border border-white/10 text-white"
+            >
+              <span className="material-symbols-outlined text-[18px]">person</span>
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="md:hidden px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-sm text-white font-medium"
+            >
+              Login
+            </Link>
           )}
 
-          {/* Mobile hamburger */}
-          <button
-            className="md:hidden p-2 rounded-lg bg-white/5 border border-white/10 text-white"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Toggle menu"
-          >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-
+          {/* Desktop auth buttons */}
           {isAuthenticated ? (
-            <div className="hidden sm:flex items-center gap-3">
+            <div className="hidden md:flex items-center gap-3">
               <Link
                 href="/dashboard"
                 className="px-5 py-2 text-sm font-medium text-white hover:bg-white/10 rounded-lg transition-colors border border-white/10"
@@ -254,7 +242,7 @@ export default function HomePage() {
               </button>
             </div>
           ) : (
-            <div className="hidden sm:flex items-center gap-3">
+            <div className="hidden md:flex items-center gap-3">
               <Link
                 href="/login"
                 className="px-5 py-2 text-sm font-medium text-white hover:bg-white/10 rounded-lg transition-colors border border-white/10"
@@ -269,17 +257,29 @@ export default function HomePage() {
               </Link>
             </div>
           )}
+
+          {/* Mobile hamburger — only on md and below */}
+          <button
+            className="md:hidden p-2 rounded-lg bg-white/5 border border-white/10 text-white"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Toggle menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-grow flex flex-col items-center justify-center px-4 pt-20 pb-16 w-full max-w-7xl mx-auto z-10">
+      <motion.main
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        className="flex-grow flex flex-col items-center px-4 pt-6 md:pt-20 pb-12 md:pb-16 w-full max-w-7xl mx-auto z-10">
         {/* Hero Section */}
-        <div className="text-center max-w-3xl mb-12">
+        <div className="text-center max-w-3xl mb-6 md:mb-12">
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight mb-6"
+            className="text-3xl sm:text-4xl md:text-6xl font-extrabold tracking-tight mb-3 md:mb-6"
           >
             All Your{" "}
             <span className="bg-gradient-to-r from-violet-400 to-blue-400 bg-clip-text text-transparent">
@@ -291,36 +291,44 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-lg md:text-xl text-gray-400 mb-4"
+            className="text-base md:text-xl text-gray-400 mb-3 md:mb-4"
           >
             Download, convert, summarize, extract and create content faster.
           </motion.p>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="flex items-center justify-center gap-2 text-sm text-gray-300"
-          >
-            <span className="material-symbols-outlined text-violet-400 text-[18px]">star</span>
-            <span>
-              Try{" "}
-              <span className="text-violet-400 font-semibold">3 tools free</span> today. No
-              signup required.
-            </span>
-          </motion.div>
+
+          {/* Usage pill — visible on mobile too */}
+          {usage && isGuest && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/10 bg-white/5 text-sm text-gray-300 mx-auto"
+            >
+              <span className="material-symbols-outlined text-blue-400 text-[18px]">
+                data_usage
+              </span>
+              <span>
+                Free uses left today:{" "}
+                <span className="text-blue-400 font-semibold">
+                  {usage.remaining}/{usage.limit}
+                </span>
+              </span>
+            </motion.div>
+          )}
         </div>
 
-        {/* Main Input Area */}
+        {/* === MOBILE TOOL LAUNCHER (stacked vertical) === */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="w-full max-w-4xl mb-8"
+          className="w-full max-w-4xl mb-8 md:mb-10"
         >
-          <div className="relative">
+          {/* Desktop: horizontal row with gradient border */}
+          <div className="hidden md:block relative">
             <div className="absolute inset-[-2px] rounded-[18px] bg-gradient-to-r from-violet-500 to-blue-500 opacity-80" />
-            <div className="relative flex flex-col md:flex-row items-center bg-[#111827]/90 backdrop-blur-xl rounded-2xl p-2 gap-2">
-              <div className="flex-grow flex items-center px-4 w-full h-14">
+            <div className="relative flex flex-row items-center bg-[#111827]/90 backdrop-blur-xl rounded-2xl p-2 gap-2">
+              <div className="flex-grow flex items-center px-4 h-14">
                 <span className="material-symbols-outlined text-gray-400 mr-3 shrink-0 text-[20px]">
                   link
                 </span>
@@ -333,31 +341,18 @@ export default function HomePage() {
                   onKeyDown={(e) => e.key === "Enter" && handleStart()}
                 />
               </div>
-              <div className="w-full md:w-[1px] h-[1px] md:h-8 bg-gray-700/50 my-2 md:my-0" />
-              <div className="flex items-center w-full md:w-auto px-2 justify-between md:justify-start gap-4 h-14">
-                <div className="relative flex-grow md:flex-grow-0 md:w-40 px-2 cursor-pointer group">
-                  <select
-                    className="w-full appearance-none bg-transparent border-none text-gray-300 text-sm font-medium focus:ring-0 cursor-pointer pr-8 z-10 relative outline-none"
-                    value={selectedTool}
-                    onChange={(e) => setSelectedTool(e.target.value)}
-                  >
-                    {toolOptions.map((opt) => (
-                      <option
-                        key={opt.value}
-                        value={opt.value}
-                        className="bg-gray-800 text-white"
-                      >
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="material-symbols-outlined text-gray-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none group-hover:text-white transition-colors text-[18px]">
-                    expand_more
-                  </span>
-                </div>
+              <div className="w-[1px] h-8 bg-gray-700/50" />
+              <div className="flex items-center px-2 gap-4 h-14">
+                <button
+                  onClick={() => setToolModalOpen(true)}
+                  className="relative flex items-center gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-gray-300 text-sm font-medium hover:bg-white/10 hover:text-white transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px]">expand_more</span>
+                  {selectedToolName}
+                </button>
                 <button
                   onClick={handleStart}
-                  className="flex items-center justify-center gap-2 bg-gradient-to-r from-violet-500 to-blue-500 text-white font-semibold py-3 px-8 rounded-xl w-full md:w-auto shrink-0 shadow-lg shadow-blue-500/20 hover:opacity-90 transition-opacity"
+                  className="flex items-center justify-center gap-2 bg-gradient-to-r from-violet-500 to-blue-500 text-white font-semibold py-3 px-8 rounded-xl shrink-0 shadow-lg shadow-blue-500/20 hover:opacity-90 transition-opacity"
                 >
                   <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
                   Start
@@ -365,45 +360,131 @@ export default function HomePage() {
               </div>
             </div>
           </div>
+
+          {/* Mobile: stacked vertical layout */}
+          <div className="md:hidden relative">
+            <div className="absolute inset-[-1px] rounded-[20px] bg-gradient-to-r from-violet-500 to-blue-500 opacity-70" />
+            <div className="relative flex flex-col bg-[#111827]/90 backdrop-blur-xl rounded-[18px] p-3 gap-2">
+              {/* Input field */}
+              <div className="flex items-center px-3 py-2.5">
+                <span className="material-symbols-outlined text-gray-400 mr-2 shrink-0 text-[18px]">
+                  link
+                </span>
+                <input
+                  className="w-full bg-transparent border-none text-white placeholder-gray-500 text-sm focus:ring-0 px-0 outline-none"
+                  placeholder="Paste a link, text, or ask anything..."
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleStart()}
+                />
+              </div>
+
+              {/* Divider */}
+              <div className="w-full h-px bg-gray-700/50" />
+
+              {/* Tool selector trigger */}
+              <button
+                onClick={() => setToolModalOpen(true)}
+                className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-gray-300 text-sm font-medium active:bg-white/10 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[18px]">
+                    {selectedTool
+                      ? tools.find((t) => t.id === selectedTool)?.icon || "apps"
+                      : "apps"}
+                  </span>
+                  <span className={selectedTool ? "text-white" : "text-gray-400"}>
+                    {selectedToolName}
+                  </span>
+                </div>
+                <span className="material-symbols-outlined text-[18px] text-gray-500">
+                  expand_more
+                </span>
+              </button>
+
+              {/* Start button — full width */}
+              <button
+                onClick={handleStart}
+                className="flex items-center justify-center gap-2 bg-gradient-to-r from-violet-500 to-blue-500 text-white font-semibold py-3 px-4 rounded-xl w-full shadow-lg shadow-blue-500/20 hover:opacity-90 transition-opacity active:scale-[0.98]"
+              >
+                <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
+                Start
+              </button>
+            </div>
+          </div>
         </motion.div>
 
-        {/* Features Row */}
+        {/* Trust Row */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.4 }}
-          className="flex flex-wrap justify-center gap-x-8 gap-y-4 text-sm text-gray-400 mb-20 max-w-4xl mx-auto"
+          className="w-full max-w-md md:max-w-4xl mx-auto mb-10 md:mb-20"
         >
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-blue-400 text-[18px]">shield</span>
-            <span>Fast & Secure</span>
+          {/* Mobile: 2-column grid */}
+          <div className="grid grid-cols-2 gap-3 md:hidden">
+            {[
+              { icon: "shield", text: "Fast & Secure", color: "text-blue-400" },
+              { icon: "person", text: "No Signup Required", color: "text-gray-400" },
+              { icon: "devices", text: "Works on All Devices", color: "text-blue-400" },
+              { icon: "lock", text: "Private", color: "text-gray-400" },
+            ].map((item) => (
+              <div
+                key={item.text}
+                className="flex items-center gap-2 text-xs text-gray-400 bg-white/[0.03] border border-white/[0.06] rounded-xl px-3 py-2.5"
+              >
+                <span className={`material-symbols-outlined ${item.color} text-[16px]`}>
+                  {item.icon}
+                </span>
+                <span className="font-medium">{item.text}</span>
+              </div>
+            ))}
           </div>
-          <div className="w-[1px] h-5 bg-gray-700/50 hidden md:block" />
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-gray-400 text-[18px]">person</span>
-            <span>No Signup Required</span>
-          </div>
-          <div className="w-[1px] h-5 bg-gray-700/50 hidden md:block" />
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-blue-400 text-[18px]">devices</span>
-            <span>Works on All Devices</span>
-          </div>
-          <div className="w-[1px] h-5 bg-gray-700/50 hidden md:block" />
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-gray-400 text-[18px]">lock</span>
-            <span>Private</span>
+
+          {/* Desktop: horizontal row with dividers */}
+          <div className="hidden md:flex flex-wrap justify-center gap-x-8 gap-y-4 text-sm text-gray-400">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-blue-400 text-[18px]">
+                shield
+              </span>
+              <span>Fast & Secure</span>
+            </div>
+            <div className="w-[1px] h-5 bg-gray-700/50" />
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-gray-400 text-[18px]">
+                person
+              </span>
+              <span>No Signup Required</span>
+            </div>
+            <div className="w-[1px] h-5 bg-gray-700/50" />
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-blue-400 text-[18px]">
+                devices
+              </span>
+              <span>Works on All Devices</span>
+            </div>
+            <div className="w-[1px] h-5 bg-gray-700/50" />
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-gray-400 text-[18px]">
+                lock
+              </span>
+              <span>Private</span>
+            </div>
           </div>
         </motion.div>
 
-        {/* Popular Tools Section */}
+        {/* Popular Tools */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5 }}
-          className="w-full max-w-5xl mb-16"
+          className="w-full max-w-5xl mb-10 md:mb-16"
         >
-          <h2 className="text-2xl font-bold text-center mb-8">Popular Tools</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <h2 className="text-xl md:text-2xl font-bold text-center mb-5 md:mb-8">
+            Popular Tools
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
             {tools.map((tool, index) => (
               <motion.div
                 key={tool.id}
@@ -412,23 +493,25 @@ export default function HomePage() {
                 transition={{ delay: 0.1 * index + 0.5 }}
               >
                 <Link href={tool.href}>
-                  <div className="bg-[rgba(20,26,40,0.8)] border border-white/[0.08] rounded-2xl p-5 flex flex-col h-full hover:-translate-y-0.5 hover:border-white/15 transition-all duration-200">
-                    <div className="flex items-start gap-4 mb-4">
+                  <div className="bg-[rgba(20,26,40,0.8)] border border-white/[0.08] rounded-2xl p-4 md:p-5 flex flex-col h-full hover:-translate-y-0.5 hover:border-white/15 transition-all duration-200">
+                    <div className="flex items-start gap-3 mb-3 md:mb-4">
                       <div
-                        className={`w-12 h-12 rounded-xl bg-gradient-to-br ${tool.gradient} flex items-center justify-center shrink-0`}
+                        className={`w-10 h-10 md:w-12 md:h-12 rounded-xl bg-gradient-to-br ${tool.gradient} flex items-center justify-center shrink-0`}
                       >
-                        <span className="material-symbols-outlined text-white text-[22px]">
+                        <span className="material-symbols-outlined text-white text-[18px] md:text-[22px]">
                           {tool.icon}
                         </span>
                       </div>
-                      <div>
-                        <h3 className="font-semibold text-base mb-1">{tool.name}</h3>
-                        <p className="text-xs text-gray-400 leading-relaxed">
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-sm md:text-base mb-0.5 md:mb-1">
+                          {tool.name}
+                        </h3>
+                        <p className="text-xs text-gray-400 leading-relaxed line-clamp-2">
                           {tool.description}
                         </p>
                       </div>
                     </div>
-                    <div className="mt-auto w-full bg-white/5 border border-white/10 rounded-lg py-2.5 px-4 text-sm font-medium flex items-center justify-center gap-2 group hover:bg-white/10 transition-colors">
+                    <div className="mt-auto w-full bg-white/5 border border-white/10 rounded-lg py-2 md:py-2.5 px-4 text-sm font-medium flex items-center justify-center gap-2 group hover:bg-white/10 transition-colors">
                       Open Tool
                       <span className="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">
                         arrow_forward
@@ -441,7 +524,7 @@ export default function HomePage() {
           </div>
         </motion.div>
 
-        {/* Upgrade CTA Banner */}
+        {/* Upgrade CTA */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -450,10 +533,12 @@ export default function HomePage() {
         >
           <div className="relative">
             <div className="absolute inset-[-1px] rounded-[17px] bg-gradient-to-r from-violet-600 to-blue-600 opacity-50" />
-            <div className="relative bg-[#111827]/90 rounded-2xl p-4 md:p-6 flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-4 text-center md:text-left">
-                <div className="w-10 h-10 rounded-full bg-violet-500/20 flex items-center justify-center shrink-0 hidden sm:flex">
-                  <span className="material-symbols-outlined text-violet-400 text-[18px]">bolt</span>
+            <div className="relative bg-[#111827]/90 rounded-2xl p-4 md:p-6 flex flex-col md:flex-row items-center justify-between gap-3 md:gap-4">
+              <div className="flex items-center gap-3 md:gap-4 text-center md:text-left">
+                <div className="w-9 h-9 md:w-10 md:h-10 rounded-full bg-violet-500/20 flex items-center justify-center shrink-0 hidden sm:flex">
+                  <span className="material-symbols-outlined text-violet-400 text-[16px] md:text-[18px]">
+                    bolt
+                  </span>
                 </div>
                 <p className="text-sm md:text-base text-gray-200">
                   Need more power? Upgrade for unlimited usage and premium tools.
@@ -464,16 +549,18 @@ export default function HomePage() {
                 className="bg-gradient-to-r from-violet-500 to-blue-500 text-white font-semibold py-2.5 px-6 rounded-lg text-sm shrink-0 flex items-center gap-2 shadow-lg shadow-violet-500/20 hover:opacity-90 transition-opacity w-full md:w-auto justify-center"
               >
                 View Pricing
-                <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                <span className="material-symbols-outlined text-[16px]">
+                  chevron_right
+                </span>
               </Link>
             </div>
           </div>
         </motion.div>
-      </main>
+      </motion.main>
 
       {/* Footer */}
-      <footer className="w-full py-8 mt-auto z-10 border-t border-white/5">
-        <div className="flex items-center justify-center gap-6 text-sm text-gray-400">
+      <footer className="w-full py-6 md:py-8 mt-auto z-10 border-t border-white/5">
+        <div className="flex items-center justify-center gap-4 md:gap-6 text-xs md:text-sm text-gray-400">
           <Link href="#" className="hover:text-white transition-colors">
             Privacy
           </Link>
