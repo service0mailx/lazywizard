@@ -57,6 +57,25 @@ export const {
         token.plan = user.plan;
         token.isAdmin = user.isAdmin;
       }
+      // Sync from DB on every request so old tokens pick up new fields
+      // and admin/suspension changes take effect without forcing logout.
+      if (token.sub) {
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: token.sub as string },
+            select: { plan: true, isAdmin: true, isSuspended: true },
+          });
+          if (dbUser) {
+            token.plan = dbUser.plan;
+            token.isAdmin = dbUser.isAdmin;
+            if (dbUser.isSuspended) {
+              token.isSuspended = true;
+            }
+          }
+        } catch {
+          // ignore DB errors during token refresh to avoid breaking sessions
+        }
+      }
       return token;
     },
     async session({ session, token }) {
