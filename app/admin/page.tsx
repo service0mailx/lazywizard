@@ -28,6 +28,10 @@ export default function AdminPage() {
   const [passwordOpenId, setPasswordOpenId] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
 
+  const [proPrice, setProPrice] = useState("9");
+  const [lifetimePrice, setLifetimePrice] = useState("49");
+  const [priceSaved, setPriceSaved] = useState(false);
+
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
@@ -50,6 +54,43 @@ export default function AdminPage() {
       fetchUsers();
     }
   }, [status, isAdmin, router, fetchUsers]);
+
+  useEffect(() => {
+    fetch("/api/config")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.planPrices) {
+          try {
+            const prices = JSON.parse(data.planPrices);
+            if (prices.pro) setProPrice(String(prices.pro));
+            if (prices.lifetime) setLifetimePrice(String(prices.lifetime));
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const savePrices = async () => {
+    setPriceSaved(false);
+    const res = await fetch("/api/admin/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        planPrices: JSON.stringify({
+          pro: parseFloat(proPrice) || 9,
+          lifetime: parseFloat(lifetimePrice) || 49,
+        }),
+      }),
+    });
+    if (res.ok) {
+      setPriceSaved(true);
+      setTimeout(() => setPriceSaved(false), 2000);
+    } else {
+      alert("Failed to save prices");
+    }
+  };
 
   const updatePlan = async (id: string, plan: string) => {
     await fetch(`/api/admin/users/${id}`, {
@@ -271,6 +312,70 @@ export default function AdminPage() {
                 </table>
               </div>
             )}
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="glass-panel rounded-2xl p-5 md:p-6"
+          >
+            <div className="flex items-center gap-3 mb-4">
+              <span className="material-symbols-outlined text-primary">payments</span>
+              <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
+                Pricing Settings
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-on-surface-variant mb-1.5">
+                  Pro Plan Price (USD)
+                </label>
+                <div className="flex items-center gap-2">
+                  <span className="text-on-surface font-semibold">$</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={proPrice}
+                    onChange={(e) => setProPrice(e.target.value)}
+                    className="flex-1 bg-surface-container-low border border-white/[0.08] rounded-lg px-4 py-2.5 text-sm text-on-surface placeholder:text-outline-variant focus:outline-none focus:border-secondary/50 transition-all"
+                  />
+                  <span className="text-on-surface-variant text-sm">/month</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-on-surface-variant mb-1.5">
+                  Lifetime Plan Price (USD)
+                </label>
+                <div className="flex items-center gap-2">
+                  <span className="text-on-surface font-semibold">$</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={lifetimePrice}
+                    onChange={(e) => setLifetimePrice(e.target.value)}
+                    className="flex-1 bg-surface-container-low border border-white/[0.08] rounded-lg px-4 py-2.5 text-sm text-on-surface placeholder:text-outline-variant focus:outline-none focus:border-secondary/50 transition-all"
+                  />
+                  <span className="text-on-surface-variant text-sm">one-time</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 mt-4">
+              <button
+                onClick={savePrices}
+                className="px-4 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:shadow-[0_0_15px_rgba(208,188,255,0.4)] transition-all active:scale-95"
+              >
+                Save Prices
+              </button>
+              {priceSaved && (
+                <span className="text-sm text-success font-medium">Saved!</span>
+              )}
+            </div>
           </motion.div>
         </div>
       </main>

@@ -1,9 +1,21 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
 
-const plans = [
+interface PlanConfig {
+  name: string;
+  price: string;
+  period: string;
+  description: string;
+  features: string[];
+  cta: string;
+  href: string;
+  highlighted: boolean;
+}
+
+const defaultPlans: PlanConfig[] = [
   {
     name: "Free",
     price: "$0",
@@ -37,6 +49,34 @@ const plans = [
 ];
 
 export default function PricingPage() {
+  const [plans, setPlans] = useState<PlanConfig[]>(defaultPlans);
+
+  useEffect(() => {
+    fetch("/api/config")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.planPrices) {
+          try {
+            const prices = JSON.parse(data.planPrices);
+            setPlans((prev) =>
+              prev.map((p) => {
+                if (p.name === "Pro" && prices.pro) {
+                  return { ...p, price: `$${prices.pro}` };
+                }
+                if (p.name === "Lifetime" && prices.lifetime) {
+                  return { ...p, price: `$${prices.lifetime}` };
+                }
+                return p;
+              })
+            );
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   return (
     <Layout title="Pricing">
       <div className="max-w-7xl mx-auto px-4 py-8">
