@@ -23,6 +23,8 @@ export async function GET(request: NextRequest) {
       email: true,
       name: true,
       plan: true,
+      planExpiresAt: true,
+      customLimit: true,
       isAdmin: true,
       isSuspended: true,
       createdAt: true,
