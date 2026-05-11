@@ -11,10 +11,22 @@ interface UserRow {
   email: string;
   name: string | null;
   plan: string;
+  planExpiresAt: string | null;
+  customLimit: number | null;
   isAdmin: boolean;
   isSuspended: boolean;
   createdAt: string;
   _count: { usageLogs: number };
+}
+
+function planStatusLabel(u: UserRow): { text: string; classes: string } {
+  if (u.planExpiresAt && new Date(u.planExpiresAt) < new Date()) {
+    return { text: "Expired", classes: "bg-error/15 text-error" };
+  }
+  if (u.customLimit !== null && u.customLimit !== undefined) {
+    return { text: `${u.plan} · ${u.customLimit}/day`, classes: "bg-secondary/15 text-secondary" };
+  }
+  return { text: u.plan, classes: "bg-surface-container-high text-on-surface-variant" };
 }
 
 export default function AdminPage() {
@@ -27,6 +39,8 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [passwordOpenId, setPasswordOpenId] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
+  const [expiryEdits, setExpiryEdits] = useState<Record<string, string>>({});
+  const [limitEdits, setLimitEdits] = useState<Record<string, string>>({});
 
   const [proPrice, setProPrice] = useState("9");
   const [lifetimePrice, setLifetimePrice] = useState("49");
@@ -213,6 +227,8 @@ export default function AdminPage() {
                       <th className="py-3 px-4">Email</th>
                       <th className="py-3 px-4">Name</th>
                       <th className="py-3 px-4">Plan</th>
+                      <th className="py-3 px-4">Expires</th>
+                      <th className="py-3 px-4">Limit</th>
                       <th className="py-3 px-4">Usage</th>
                       <th className="py-3 px-4">Status</th>
                       <th className="py-3 px-4 text-right">Actions</th>
@@ -235,6 +251,46 @@ export default function AdminPage() {
                             <option value="lifetime">lifetime</option>
                           </select>
                         </td>
+                        <td className="py-3 px-4">
+                          <input
+                            type="date"
+                            value={expiryEdits[u.id] ?? (u.planExpiresAt ? u.planExpiresAt.split("T")[0] : "")}
+                            onChange={(e) => setExpiryEdits((prev) => ({ ...prev, [u.id]: e.target.value }))}
+                            onBlur={async () => {
+                              const val = expiryEdits[u.id];
+                              if (val !== undefined) {
+                                await fetch(`/api/admin/users/${u.id}`, {
+                                  method: "PATCH",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ planExpiresAt: val || null }),
+                                });
+                                fetchUsers();
+                              }
+                            }}
+                            className="bg-surface-container-low border border-white/[0.08] rounded-lg px-2 py-1 text-xs text-on-surface focus:outline-none"
+                          />
+                        </td>
+                        <td className="py-3 px-4">
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder="∞"
+                            value={limitEdits[u.id] ?? (u.customLimit !== null ? u.customLimit : "")}
+                            onChange={(e) => setLimitEdits((prev) => ({ ...prev, [u.id]: e.target.value }))}
+                            onBlur={async () => {
+                              const val = limitEdits[u.id];
+                              if (val !== undefined) {
+                                await fetch(`/api/admin/users/${u.id}`, {
+                                  method: "PATCH",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ customLimit: val === "" ? null : parseInt(val, 10) }),
+                                });
+                                fetchUsers();
+                              }
+                            }}
+                            className="w-20 bg-surface-container-low border border-white/[0.08] rounded-lg px-2 py-1 text-xs text-on-surface focus:outline-none"
+                          />
+                        </td>
                         <td className="py-3 px-4 text-on-surface-variant">{u._count.usageLogs}</td>
                         <td className="py-3 px-4">
                           {u.isSuspended ? (
@@ -246,8 +302,8 @@ export default function AdminPage() {
                               Admin
                             </span>
                           ) : (
-                            <span className="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">
-                              Active
+                            <span className={`text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${planStatusLabel(u).classes}`}>
+                              {planStatusLabel(u).text}
                             </span>
                           )}
                         </td>
@@ -303,7 +359,7 @@ export default function AdminPage() {
                     ))}
                     {users.length === 0 && (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-on-surface-variant">
+                        <td colSpan={8} className="py-8 text-center text-on-surface-variant">
                           No users found.
                         </td>
                       </tr>
