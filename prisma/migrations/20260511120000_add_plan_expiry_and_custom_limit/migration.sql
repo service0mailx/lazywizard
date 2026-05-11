@@ -1,0 +1,2 @@
+ALTER TABLE "User" ADD COLUMN "planExpiresAt" DATETIME;
+ALTER TABLE "User" ADD COLUMN "customLimit" INTEGER;

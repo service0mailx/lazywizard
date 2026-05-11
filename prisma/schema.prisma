@@ -41,6 +41,8 @@ model User {
   image             String?
   passwordHash      String?
   plan              String    @default("free")
+  planExpiresAt     DateTime?
+  customLimit       Int?
   isAdmin           Boolean   @default(false)
   isSuspended       Boolean   @default(false)
   resetToken        String?
