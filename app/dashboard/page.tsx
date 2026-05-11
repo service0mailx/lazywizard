@@ -88,11 +88,23 @@ export default function DashboardPage() {
                       </div>
                       <div className="glass-panel rounded-xl p-4 border border-white/[0.04]">
                         <p className="text-xs text-on-surface-variant uppercase tracking-wider mb-1">Limit</p>
-                        <p className="text-2xl font-bold text-on-surface">{usage.limit}</p>
+                        <p className="text-2xl font-bold text-on-surface">
+                          {usage.limit === Infinity ? (
+                            <span className="material-symbols-outlined text-2xl">all_inclusive</span>
+                          ) : (
+                            usage.limit
+                          )}
+                        </p>
                       </div>
                       <div className="glass-panel rounded-xl p-4 border border-white/[0.04]">
                         <p className="text-xs text-on-surface-variant uppercase tracking-wider mb-1">Remaining</p>
-                        <p className={`text-2xl font-bold ${isLow ? "text-error" : "text-secondary"}`}>{usage.remaining}</p>
+                        <p className={`text-2xl font-bold ${isLow ? "text-error" : "text-secondary"}`}>
+                          {usage.limit === Infinity ? (
+                            <span className="material-symbols-outlined text-2xl">all_inclusive</span>
+                          ) : (
+                            usage.remaining
+                          )}
+                        </p>
                       </div>
                     </div>
 
@@ -267,7 +279,7 @@ export default function DashboardPage() {
                   </div>
                   <div>
                     <p className="text-lg font-semibold text-on-surface capitalize">{session?.user?.plan || "free"}</p>
-                    <p className="text-sm text-on-surface-variant">{usage ? `${usage.limit} uses per day` : "Loading..."}</p>
+                    <p className="text-sm text-on-surface-variant">{usage ? (usage.limit === Infinity ? "Unlimited uses" : `${usage.limit} uses per day`) : "Loading..."}</p>
                   </div>
                 </div>
 

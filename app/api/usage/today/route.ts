@@ -15,7 +15,7 @@ export async function GET() {
     }
 
     const today = await getTodayUsage(userId);
-    const limit = await checkUsage({ userId, tier: session.user.plan || "free" });
+    const limit = await checkUsage({ userId, tier: session.user.plan || "free", isAdmin: session.user.isAdmin ?? false });
 
     return NextResponse.json({
       ...today,
