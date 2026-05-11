@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   if (!session?.user?.isAdmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  const { siteName, logoStyle } = await request.json();
+  const { siteName, logoStyle, planPrices } = await request.json();
   if (siteName !== undefined) {
     await prisma.siteConfig.upsert({
       where: { key: "siteName" },
@@ -29,6 +29,13 @@ export async function POST(request: NextRequest) {
       where: { key: "logoStyle" },
       update: { value: logoStyle },
       create: { key: "logoStyle", value: logoStyle },
+    });
+  }
+  if (planPrices !== undefined) {
+    await prisma.siteConfig.upsert({
+      where: { key: "planPrices" },
+      update: { value: planPrices },
+      create: { key: "planPrices", value: planPrices },
     });
   }
   return NextResponse.json({ success: true });
