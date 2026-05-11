@@ -186,6 +186,26 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
               </Link>
             </motion.div>
           ))}
+          {isAuthenticated && session?.user?.isAdmin && (
+            <motion.div
+              initial={mounted ? { opacity: 0, x: -12 } : false}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: navItems.length * 0.04, duration: 0.3 }}
+            >
+              <Link
+                href="/admin"
+                onClick={() => setIsOpen(false)}
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ease-in-out text-[15px] ${
+                  pathname === "/admin"
+                    ? "bg-error-container/20 text-error font-bold border-l-4 border-error"
+                    : "text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary border-l-4 border-transparent"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[22px]">admin_panel_settings</span>
+                <span>Admin Panel</span>
+              </Link>
+            </motion.div>
+          )}
         </nav>
 
         <div className="mt-auto border-t border-white/5 pt-4 px-3 pb-6">
