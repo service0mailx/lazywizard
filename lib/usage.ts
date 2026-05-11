@@ -35,7 +35,27 @@ export async function checkUsage({
   }
 
   const today = getToday();
-  const limit = TIERS[tier as keyof typeof TIERS]?.limit ?? TIERS.guest.limit;
+  let effectiveTier = tier;
+  let effectiveLimit = TIERS[tier as keyof typeof TIERS]?.limit ?? TIERS.guest.limit;
+
+  if (userId) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { plan: true, planExpiresAt: true, customLimit: true },
+    });
+    if (user) {
+      if (user.planExpiresAt && new Date(user.planExpiresAt) < new Date()) {
+        effectiveTier = "free";
+        effectiveLimit = TIERS.free.limit;
+      } else {
+        effectiveTier = user.plan;
+        effectiveLimit = TIERS[user.plan as keyof typeof TIERS]?.limit ?? TIERS.guest.limit;
+      }
+      if (user.customLimit !== null && user.customLimit !== undefined) {
+        effectiveLimit = user.customLimit;
+      }
+    }
+  }
 
   let count = 0;
 
@@ -55,10 +75,10 @@ export async function checkUsage({
   }
 
   return {
-    allowed: count < limit,
-    remaining: Math.max(0, limit - count),
-    limit,
-    tier,
+    allowed: count < effectiveLimit,
+    remaining: Math.max(0, effectiveLimit - count),
+    limit: effectiveLimit,
+    tier: effectiveTier,
     used: count,
   };
 }
