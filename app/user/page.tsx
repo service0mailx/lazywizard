@@ -8,6 +8,7 @@ import { Layout } from "../components/Layout";
 import { LogoSelector } from "../components/Logo";
 import { useChatStore, models } from "../hooks/useChat";
 import { useSessionStore } from "../hooks/useSessionStore";
+import { useLogoStore } from "../hooks/useLogo";
 
 export default function UserPage() {
   const { data: session, status } = useSession();
@@ -15,6 +16,7 @@ export default function UserPage() {
   const { theme, setTheme } = useTheme();
   const { selectedModel, setModel, clearMessages } = useChatStore();
   const { sessionTTL, setSessionTTL, siteName, setSiteName, setLogoStyle } = useSessionStore();
+  const { setLogo } = useLogoStore();
   const [temp, setTemp] = useState(0.7);
   const [siteNameInput, setSiteNameInput] = useState(siteName);
 
@@ -312,6 +314,7 @@ export default function UserPage() {
                     <LogoSelector
                       onSelect={async (id) => {
                         setLogoStyle(id);
+                        setLogo(id);
                         await fetch("/api/admin/config", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
