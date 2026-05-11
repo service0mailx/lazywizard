@@ -243,17 +243,27 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
 
         {/* Top header — stitch design: h-[72px], px-6 py-4, surface/80 */}
         <header className="fixed top-0 left-0 w-full z-30 flex items-center justify-between px-4 lg:px-6 py-3 lg:py-4 bg-surface/80 backdrop-blur-lg border-b border-white/[0.06] h-[60px] lg:h-[72px] lg:pl-64">
-          {/* Left — Brand */}
-          <div className="flex items-center gap-3 ml-12 lg:ml-0 shrink-0">
-            <Link href="/" className="flex items-center gap-2 cursor-pointer" aria-label="Go to dashboard">
-              <Logo className="w-7 h-7 lg:w-8 lg:h-8" />
-              <span className="font-[family-name:var(--font-space-grotesk)] text-xl lg:text-2xl font-bold tracking-tight text-primary">
+          {/* Left — Brand (mobile) / Title (desktop) */}
+          <div className="flex items-center gap-3 ml-12 lg:ml-0">
+            <Link href="/" className="flex items-center gap-2 lg:hidden cursor-pointer" aria-label="Go to dashboard">
+              <Logo className="w-6 h-6" />
+              <span className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold tracking-tight text-primary">
                 {siteName}
               </span>
             </Link>
+            {title && (
+              <motion.span
+                key={title}
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="hidden lg:block font-[family-name:var(--font-space-grotesk)] text-base font-semibold text-on-surface truncate"
+              >
+                {title}
+              </motion.span>
+            )}
           </div>
 
-          {/* Center — Search (desktop) */}
+          {/* Center — Search (desktop only) */}
           <div ref={searchRef} className="hidden lg:flex flex-1 max-w-xl mx-8 relative">
             <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
             <input
@@ -286,47 +296,62 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
 
           {/* Right — Actions */}
           <div className="flex items-center gap-1 lg:gap-2">
-            {isAuthenticated ? (
-              <>
-                <button className="w-9 h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-secondary hover:bg-surface-container transition-all active:scale-95">
-                  <span className="material-symbols-outlined text-[20px]">notifications</span>
-                </button>
+            {/* Desktop auth actions */}
+            <div className="hidden lg:flex items-center gap-2">
+              {isAuthenticated ? (
+                <>
+                  <button className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-secondary hover:bg-surface-container transition-all active:scale-95">
+                    <span className="material-symbols-outlined text-[20px]">notifications</span>
+                  </button>
+                  <Link
+                    href="/user"
+                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all active:scale-95 ${
+                      pathname === "/user"
+                        ? "text-primary bg-primary/10"
+                        : "text-on-surface-variant hover:text-secondary hover:bg-surface-container"
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[20px]">settings</span>
+                  </Link>
+                  <Link href="/user" className="relative group">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-secondary p-[2px] cursor-pointer">
+                      {session?.user?.image ? (
+                        <img
+                          src={session.user.image}
+                          alt="User"
+                          className="w-full h-full rounded-full object-cover border-2 border-background"
+                        />
+                      ) : (
+                        <div className="w-full h-full rounded-full bg-background flex items-center justify-center border-2 border-background">
+                          <span className="text-xs font-bold text-primary">
+                            {(session?.user?.name?.[0] || session?.user?.email?.[0] || "U").toUpperCase()}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                </>
+              ) : (
                 <Link
-                  href="/user"
-                  className={`w-9 h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center transition-all active:scale-95 ${
-                    pathname === "/user"
-                      ? "text-primary bg-primary/10"
-                      : "text-on-surface-variant hover:text-secondary hover:bg-surface-container"
-                  }`}
+                  href={`/login?callbackUrl=${pathname}`}
+                  className="px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary text-sm font-semibold hover:bg-primary/20 transition-all"
                 >
-                  <span className="material-symbols-outlined text-[20px]">settings</span>
+                  Sign In
                 </Link>
-                <Link href="/user" className="relative group">
-                  <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-primary to-secondary p-[2px] cursor-pointer">
-                    {session?.user?.image ? (
-                      <img
-                        src={session.user.image}
-                        alt="User"
-                        className="w-full h-full rounded-full object-cover border-2 border-background"
-                      />
-                    ) : (
-                      <div className="w-full h-full rounded-full bg-background flex items-center justify-center border-2 border-background">
-                        <span className="text-xs font-bold text-primary">
-                          {(session?.user?.name?.[0] || session?.user?.email?.[0] || "U").toUpperCase()}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </Link>
-              </>
-            ) : (
-              <Link
-                href={`/login?callbackUrl=${pathname}`}
-                className="px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary text-sm font-semibold hover:bg-primary/20 transition-all"
-              >
-                Sign In
-              </Link>
-            )}
+              )}
+            </div>
+
+            {/* Mobile: simple person icon */}
+            <Link
+              href="/user"
+              className={`lg:hidden p-2 rounded-xl transition-all duration-200 ${
+                pathname === "/user"
+                  ? "text-primary bg-primary/10"
+                  : "text-on-surface-variant hover:bg-white/[0.04] hover:text-on-surface"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[20px]">person</span>
+            </Link>
           </div>
         </header>
 
