@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { signIn } from "next-auth/react";
 import { AuthCard } from "../../components/AuthCard";
 
 function LoginForm() {
@@ -17,30 +18,27 @@ function LoginForm() {
     setError("");
 
     try {
-      const csrfRes = await fetch("/api/auth/csrf");
-      const { csrfToken } = await csrfRes.json();
-
-      const body = new URLSearchParams();
-      body.append("email", data.email);
-      body.append("password", data.password);
-      body.append("csrfToken", csrfToken);
-      body.append("callbackUrl", callbackUrl);
-
-      const res = await fetch("/api/auth/callback/credentials", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body,
+      const result = await signIn("credentials", {
+        redirect: false,
+        email: data.email,
+        password: data.password,
+        callbackUrl,
       });
 
-      if (res.url.includes("error=")) {
-        setError("Invalid email or password");
+      if (result?.error) {
+        if (result.error === "CredentialsSignin") {
+          setError("Invalid email or password");
+        } else {
+          setError(result.error);
+        }
         setLoading(false);
         return;
       }
 
       window.location.href = callbackUrl;
-    } catch (e) {
-      setError("An unexpected error occurred. Please try again.");
+    } catch (e: any) {
+      console.error("Login error:", e);
+      setError(e?.message || "An unexpected error occurred. Please try again.");
       setLoading(false);
     }
   };
