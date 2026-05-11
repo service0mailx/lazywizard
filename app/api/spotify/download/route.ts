@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { spawn } from "child_process";
-import { mkdtempSync, createReadStream, rmSync, readdirSync } from "fs";
+import { mkdtempSync, createReadStream, rmSync, readdirSync, statSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { auth } from "@/lib/auth";
@@ -20,10 +20,11 @@ export async function POST(request: NextRequest) {
     const session = await auth();
     const userId = session?.user?.id;
     const tier = (session?.user?.plan as string) || "guest";
+    const isAdmin = session?.user?.isAdmin ?? false;
     const guestSessionId = request.headers.get("x-guest-session-id") || undefined;
     const guestIp = request.headers.get("x-forwarded-for") || undefined;
 
-    const usageCheck = await checkUsage({ userId, guestSessionId, guestIp, tier });
+    const usageCheck = await checkUsage({ userId, guestSessionId, guestIp, tier, isAdmin });
     if (!usageCheck.allowed) {
       return NextResponse.json(
         { error: "Daily usage limit reached", usage: usageCheck },
@@ -76,32 +77,37 @@ export async function POST(request: NextRequest) {
       }
 
       const downloadedFile = join(outDir, files[0]);
-      const fileStream = createReadStream(downloadedFile);
-      const chunks: Buffer[] = [];
+      const ext = convertToMp3 ? "mp3" : "m4a";
+      const ct = convertToMp3 ? "audio/mpeg" : "audio/mp4";
+      const filename = safeFilename(track.name) + "." + ext;
+      const fileSize = statSync(downloadedFile).size;
+      trackUsage({ userId, guestSessionId, guestIp, tool: "spotify", isAdmin }).catch(() => {});
 
-      return new Promise<Response>((resolve) => {
-        fileStream.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
-        fileStream.on("end", () => {
-          const buffer = Buffer.concat(chunks);
+      const fileStream = createReadStream(downloadedFile);
+      const stream = new ReadableStream({
+        start(controller) {
+          fileStream.on("data", (chunk) => controller.enqueue(chunk));
+          fileStream.on("end", () => {
+            controller.close();
+            rmSync(outDir, { recursive: true, force: true });
+          });
+          fileStream.on("error", (err) => {
+            controller.error(err);
+            rmSync(outDir, { recursive: true, force: true });
+          });
+        },
+        cancel() {
+          fileStream.destroy();
           rmSync(outDir, { recursive: true, force: true });
-          const ext = convertToMp3 ? "mp3" : "m4a";
-          const ct = convertToMp3 ? "audio/mpeg" : "audio/mp4";
-          const filename = safeFilename(track.name) + "." + ext;
-          trackUsage({ userId, guestSessionId, guestIp, tool: "spotify" }).catch(() => {});
-          resolve(
-            new NextResponse(buffer, {
-              status: 200,
-              headers: {
-                "Content-Type": ct,
-                "Content-Disposition": `attachment; filename="${filename}"`,
-              },
-            })
-          );
-        });
-        fileStream.on("error", () => {
-          rmSync(outDir, { recursive: true, force: true });
-          resolve(NextResponse.json({ error: "Failed to read file" }, { status: 500 }));
-        });
+        },
+      });
+
+      return new NextResponse(stream, {
+        headers: {
+          "Content-Type": ct,
+          "Content-Length": String(fileSize),
+          "Content-Disposition": `attachment; filename="${filename}"`,
+        },
       });
     }
 
@@ -168,30 +174,35 @@ export async function POST(request: NextRequest) {
       results,
     };
 
-    const fileStream = createReadStream(archivePath);
-    const chunks: Buffer[] = [];
+    trackUsage({ userId, guestSessionId, guestIp, tool: "spotify" }).catch(() => {});
 
-    return new Promise<Response>((resolve) => {
-      fileStream.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
-      fileStream.on("end", () => {
-        const buffer = Buffer.concat(chunks);
+    const archiveSize = statSync(archivePath).size;
+    const fileStream = createReadStream(archivePath);
+    const stream = new ReadableStream({
+      start(controller) {
+        fileStream.on("data", (chunk) => controller.enqueue(chunk));
+        fileStream.on("end", () => {
+          controller.close();
+          rmSync(archivePath, { force: true });
+        });
+        fileStream.on("error", (err) => {
+          controller.error(err);
+          rmSync(archivePath, { force: true });
+        });
+      },
+      cancel() {
+        fileStream.destroy();
         rmSync(archivePath, { force: true });
-        trackUsage({ userId, guestSessionId, guestIp, tool: "spotify" }).catch(() => {});
-        resolve(
-          new NextResponse(buffer, {
-            status: 200,
-            headers: {
-              "Content-Type": "application/gzip",
-              "Content-Disposition": `attachment; filename="playlist-${Date.now()}.tar.gz"`,
-              "X-Download-Stats": JSON.stringify(stats),
-            },
-          })
-        );
-      });
-      fileStream.on("error", () => {
-        rmSync(archivePath, { force: true });
-        resolve(NextResponse.json({ error: "Failed to read archive" }, { status: 500 }));
-      });
+      },
+    });
+
+    return new NextResponse(stream, {
+      headers: {
+        "Content-Type": "application/gzip",
+        "Content-Length": String(archiveSize),
+        "Content-Disposition": `attachment; filename="playlist-${Date.now()}.tar.gz"`,
+        "X-Download-Stats": JSON.stringify(stats),
+      },
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || "Download failed" }, { status: 500 });

@@ -35,10 +35,11 @@ export async function POST(request: NextRequest) {
     const session = await auth();
     const userId = session?.user?.id;
     const tier = (session?.user?.plan as string) || "guest";
+    const isAdmin = session?.user?.isAdmin ?? false;
     const guestSessionId = request.headers.get("x-guest-session-id") || undefined;
     const guestIp = request.headers.get("x-forwarded-for") || undefined;
 
-    const usageCheck = await checkUsage({ userId, guestSessionId, guestIp, tier });
+    const usageCheck = await checkUsage({ userId, guestSessionId, guestIp, tier, isAdmin });
     if (!usageCheck.allowed) {
       return NextResponse.json(
         { error: "Daily usage limit reached", usage: usageCheck },
@@ -107,7 +108,7 @@ export async function POST(request: NextRequest) {
       transcript = JSON.stringify(data, null, 2);
     }
 
-    await trackUsage({ userId, guestSessionId, guestIp, tool: "transcript" });
+    await trackUsage({ userId, guestSessionId, guestIp, tool: "transcript", isAdmin });
     return NextResponse.json({ transcript, raw: data });
   } catch (error: any) {
     console.error("Transcript API error:", error);

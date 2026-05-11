@@ -22,12 +22,18 @@ export async function checkUsage({
   guestSessionId,
   guestIp,
   tier = "guest",
+  isAdmin = false,
 }: {
   userId?: string;
   guestSessionId?: string;
   guestIp?: string;
   tier?: string;
+  isAdmin?: boolean;
 }) {
+  if (isAdmin) {
+    return { allowed: true, remaining: Infinity, limit: Infinity, tier: "admin", used: 0 };
+  }
+
   const today = getToday();
   const limit = TIERS[tier as keyof typeof TIERS]?.limit ?? TIERS.guest.limit;
 
@@ -62,12 +68,18 @@ export async function trackUsage({
   guestSessionId,
   guestIp,
   tool,
+  isAdmin = false,
 }: {
   userId?: string;
   guestSessionId?: string;
   guestIp?: string;
   tool: ToolType;
+  isAdmin?: boolean;
 }) {
+  if (isAdmin) {
+    return { allowed: true, remaining: Infinity, limit: Infinity, tier: "admin", used: 0 };
+  }
+
   const today = getToday();
   const hashedIp = guestIp ? hashIp(guestIp) : null;
 
@@ -81,7 +93,7 @@ export async function trackUsage({
     },
   });
 
-  return checkUsage({ userId, guestSessionId, guestIp });
+  return checkUsage({ userId, guestSessionId, guestIp, isAdmin });
 }
 
 export async function getTodayUsage(userId: string) {

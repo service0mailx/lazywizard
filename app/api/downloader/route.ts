@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { spawn } from "child_process";
-import { createReadStream, rmSync, readdirSync } from "fs";
+import { createReadStream, rmSync, readdirSync, statSync } from "fs";
 import { mkdtempSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
@@ -17,10 +17,11 @@ export async function POST(request: NextRequest) {
     const session = await auth();
     const userId = session?.user?.id;
     const tier = (session?.user?.plan as string) || "guest";
+    const isAdmin = session?.user?.isAdmin ?? false;
     const guestSessionId = request.headers.get("x-guest-session-id") || undefined;
     const guestIp = request.headers.get("x-forwarded-for") || undefined;
 
-    const usageCheck = await checkUsage({ userId, guestSessionId, guestIp, tier });
+    const usageCheck = await checkUsage({ userId, guestSessionId, guestIp, tier, isAdmin });
     if (!usageCheck.allowed) {
       return NextResponse.json(
         { error: "Daily usage limit reached", usage: usageCheck },
@@ -72,32 +73,36 @@ export async function POST(request: NextRequest) {
     }
 
     const downloadedFile = join(outDir, files[0]);
+    const ct = format === "mp3" ? "audio/mpeg" : "video/mp4";
+    const ext = format === "mp3" ? "mp3" : "mp4";
+    const fileSize = statSync(downloadedFile).size;
+    trackUsage({ userId, guestSessionId, guestIp, tool: "download", isAdmin }).catch(() => {});
+
     const fileStream = createReadStream(downloadedFile);
-    const chunks: Buffer[] = [];
-
-    return new Promise<Response>((resolve) => {
-      fileStream.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
-      fileStream.on("end", () => {
-        const buffer = Buffer.concat(chunks);
+    const stream = new ReadableStream({
+      start(controller) {
+        fileStream.on("data", (chunk) => controller.enqueue(chunk));
+        fileStream.on("end", () => {
+          controller.close();
+          rmSync(outDir, { recursive: true, force: true });
+        });
+        fileStream.on("error", (err) => {
+          controller.error(err);
+          rmSync(outDir, { recursive: true, force: true });
+        });
+      },
+      cancel() {
+        fileStream.destroy();
         rmSync(outDir, { recursive: true, force: true });
+      },
+    });
 
-        const ct = format === "mp3" ? "audio/mpeg" : "video/mp4";
-        const ext = format === "mp3" ? "mp3" : "mp4";
-        trackUsage({ userId, guestSessionId, guestIp, tool: "download" }).catch(() => {});
-        resolve(
-          new NextResponse(buffer, {
-            status: 200,
-            headers: {
-              "Content-Type": ct,
-              "Content-Disposition": `attachment; filename="download.${ext}"`,
-            },
-          })
-        );
-      });
-      fileStream.on("error", () => {
-        rmSync(outDir, { recursive: true, force: true });
-        resolve(NextResponse.json({ error: "Failed to read downloaded file" }, { status: 500 }));
-      });
+    return new NextResponse(stream, {
+      headers: {
+        "Content-Type": ct,
+        "Content-Length": String(fileSize),
+        "Content-Disposition": `attachment; filename="download.${ext}"`,
+      },
     });
   } catch (err: any) {
     return NextResponse.json(

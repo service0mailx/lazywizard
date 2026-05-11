@@ -9,11 +9,12 @@ export async function POST(request: NextRequest) {
 
     const userId = session?.user?.id;
     const tier = (session?.user?.plan as string) || "guest";
+    const isAdmin = session?.user?.isAdmin ?? false;
 
     const guestSessionId = request.headers.get("x-guest-session-id") || undefined;
     const guestIp = request.headers.get("x-forwarded-for") || undefined;
 
-    const result = await checkUsage({ userId, guestSessionId, guestIp, tier });
+    const result = await checkUsage({ userId, guestSessionId, guestIp, tier, isAdmin });
 
     return NextResponse.json({ tool, ...result });
   } catch (error) {

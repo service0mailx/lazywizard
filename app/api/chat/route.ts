@@ -20,10 +20,11 @@ export async function POST(request: NextRequest) {
     const session = await auth();
     const userId = session?.user?.id;
     const tier = (session?.user?.plan as string) || "guest";
+    const isAdmin = session?.user?.isAdmin ?? false;
     const guestSessionId = request.headers.get("x-guest-session-id") || undefined;
     const guestIp = request.headers.get("x-forwarded-for") || undefined;
 
-    const usageCheck = await checkUsage({ userId, guestSessionId, guestIp, tier });
+    const usageCheck = await checkUsage({ userId, guestSessionId, guestIp, tier, isAdmin });
     if (!usageCheck.allowed) {
       return NextResponse.json(
         { error: "Daily usage limit reached", usage: usageCheck },
@@ -104,7 +105,7 @@ export async function POST(request: NextRequest) {
       content = JSON.stringify(data, null, 2);
     }
 
-    await trackUsage({ userId, guestSessionId, guestIp, tool: "chat" });
+    await trackUsage({ userId, guestSessionId, guestIp, tool: "chat", isAdmin });
     return NextResponse.json({ content });
   } catch (error) {
     return NextResponse.json(
