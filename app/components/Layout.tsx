@@ -296,7 +296,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
 
           {/* Right — Desktop icons + Mobile person icon */}
           <div className="flex items-center gap-1 lg:gap-2">
-            {/* Desktop: notifications + settings + avatar (auth) or Sign In (guest) */}
+            {/* Desktop: notifications + person icon + logout (auth) or Sign In (guest) */}
             <div className="hidden lg:flex items-center gap-2">
               {isAuthenticated ? (
                 <>
@@ -308,28 +308,17 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
                     className={`w-9 h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center transition-all active:scale-95 ${
                       pathname === "/user"
                         ? "text-primary bg-primary/10"
-                        : "text-on-surface-variant hover:text-secondary hover:bg-surface-container"
+                        : "text-on-surface-variant hover:bg-white/[0.04] hover:text-on-surface"
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[20px]">settings</span>
+                    <span className="material-symbols-outlined text-[20px]">person</span>
                   </Link>
-                  <Link href="/user" className="relative group">
-                    <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-full bg-gradient-to-br from-primary to-secondary p-[2px] cursor-pointer">
-                      {session?.user?.image ? (
-                        <img
-                          src={session.user.image}
-                          alt="User"
-                          className="w-full h-full rounded-full object-cover border-2 border-background"
-                        />
-                      ) : (
-                        <div className="w-full h-full rounded-full bg-background flex items-center justify-center border-2 border-background">
-                          <span className="text-xs font-bold text-primary">
-                            {(session?.user?.name?.[0] || session?.user?.email?.[0] || "U").toUpperCase()}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </Link>
+                  <button
+                    onClick={() => signOut({ callbackUrl: "/" })}
+                    className="px-4 py-2 rounded-xl text-on-surface-variant hover:bg-white/[0.04] hover:text-on-surface text-sm font-medium transition-all"
+                  >
+                    Log out
+                  </button>
                 </>
               ) : (
                 <Link
