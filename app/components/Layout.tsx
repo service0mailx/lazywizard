@@ -330,10 +330,10 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
               )}
             </div>
 
-            {/* Mobile: simple person icon (all breakpoints, unchanged) */}
+            {/* Mobile: person icon only below lg */}
             <Link
               href="/user"
-              className={`p-2 rounded-xl transition-all duration-200 ${
+              className={`lg:hidden p-2 rounded-xl transition-all duration-200 ${
                 pathname === "/user"
                   ? "text-primary bg-primary/10"
                   : "text-on-surface-variant hover:bg-white/[0.04] hover:text-on-surface"
