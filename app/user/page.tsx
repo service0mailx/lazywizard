@@ -14,7 +14,7 @@ export default function UserPage() {
   const isAdmin = session?.user?.isAdmin ?? false;
   const { theme, setTheme } = useTheme();
   const { selectedModel, setModel, clearMessages } = useChatStore();
-  const { sessionTTL, setSessionTTL, siteName, setSiteName } = useSessionStore();
+  const { sessionTTL, setSessionTTL, siteName, setSiteName, setLogoStyle } = useSessionStore();
   const [temp, setTemp] = useState(0.7);
   const [siteNameInput, setSiteNameInput] = useState(siteName);
 
@@ -309,7 +309,16 @@ export default function UserPage() {
 
                   <div className="mt-4 pt-4 border-t border-white/10">
                     <h3 className="text-sm font-semibold text-on-surface mb-3">Logo Style</h3>
-                    <LogoSelector />
+                    <LogoSelector
+                      onSelect={async (id) => {
+                        setLogoStyle(id);
+                        await fetch("/api/admin/config", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ logoStyle: id }),
+                        });
+                      }}
+                    />
                   </div>
 
                   <div className="mt-6 pt-4 border-t border-white/10">
@@ -318,7 +327,14 @@ export default function UserPage() {
                       type="text"
                       value={siteNameInput}
                       onChange={(e) => setSiteNameInput(e.target.value)}
-                      onBlur={() => setSiteName(siteNameInput)}
+                      onBlur={async () => {
+                        setSiteName(siteNameInput);
+                        await fetch("/api/admin/config", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ siteName: siteNameInput }),
+                        });
+                      }}
                       maxLength={30}
                       className="w-full bg-surface-container-low border border-white/10 rounded-lg px-4 py-3 text-on-surface placeholder:text-outline-variant focus:border-secondary focus:shadow-[0_0_15px_rgba(93,230,255,0.2)] transition-all outline-none"
                       placeholder="Enter site name..."

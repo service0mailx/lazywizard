@@ -11,6 +11,7 @@ import { useChatStore } from "../hooks/useChat";
 import { useSessionStore } from "../hooks/useSessionStore";
 import { useSessionCleanup } from "../hooks/useSessionCleanup";
 import { useGuestSession } from "../hooks/useGuestSession";
+import { useLogoStore } from "../hooks/useLogo";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -39,7 +40,8 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
   const { data: session, status } = useSession();
   const isAuthenticated = status === "authenticated";
   const { clearMessages } = useChatStore();
-  const { siteName } = useSessionStore();
+  const { siteName, setSiteName, setLogoStyle } = useSessionStore();
+  const { setLogo } = useLogoStore();
   useSessionCleanup();
   useGuestSession();
 
@@ -50,6 +52,19 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
+
+  useEffect(() => {
+    fetch("/api/config")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.siteName) setSiteName(data.siteName);
+        if (data.logoStyle) {
+          setLogoStyle(data.logoStyle);
+          setLogo(data.logoStyle);
+        }
+      })
+      .catch(() => {});
+  }, [setSiteName, setLogoStyle, setLogo]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const searchRef = useRef<HTMLDivElement>(null);

@@ -46,7 +46,7 @@ export function Logo({ className = "w-8 h-8" }: { className?: string }) {
   );
 }
 
-export function LogoSelector() {
+export function LogoSelector({ onSelect }: { onSelect?: (id: string) => void }) {
   const { logoId, imageUrl, setLogo, setImageUrl, clearImage } = useLogoStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -77,7 +77,10 @@ export function LogoSelector() {
         {Object.keys(logos).map((id) => (
           <button
             key={id}
-            onClick={() => setLogo(id)}
+            onClick={() => {
+              setLogo(id);
+              onSelect?.(id);
+            }}
             className={`p-3 rounded-xl border transition-all flex flex-col items-center gap-1 ${
               logoId === id && !imageUrl
                 ? "border-primary bg-primary/10 shadow-[0_0_15px_rgba(208,188,255,0.15)]"
