@@ -10,8 +10,8 @@ import { useActivityStore, formatTimeAgo, activityIconMap } from "../hooks/useAc
 interface UsageData {
   total: number;
   byTool: Record<string, number>;
-  limit: number;
-  remaining: number;
+  limit: number | null;
+  remaining: number | null;
   tier: string;
 }
 
@@ -37,8 +37,9 @@ export default function DashboardPage() {
       .catch(() => {});
   }, []);
 
-  const progress = usage ? Math.min(100, (usage.total / usage.limit) * 100) : 0;
-  const isLow = usage ? usage.remaining <= 2 : false;
+  const isUnlimited = usage ? usage.tier === "admin" || usage.tier === "lifetime" || usage.limit === null || usage.limit === Infinity : false;
+  const progress = usage && !isUnlimited ? Math.min(100, (usage.total / (usage.limit || 1)) * 100) : 0;
+  const isLow = usage && !isUnlimited ? (usage.remaining || 0) <= 2 : false;
 
   return (
     <Layout title="Dashboard">
@@ -89,7 +90,7 @@ export default function DashboardPage() {
                       <div className="glass-panel rounded-xl p-4 border border-white/[0.04]">
                         <p className="text-xs text-on-surface-variant uppercase tracking-wider mb-1">Limit</p>
                         <p className="text-2xl font-bold text-on-surface">
-                          {usage.limit === Infinity ? (
+                          {isUnlimited ? (
                             <span className="material-symbols-outlined text-2xl">all_inclusive</span>
                           ) : (
                             usage.limit
@@ -99,7 +100,7 @@ export default function DashboardPage() {
                       <div className="glass-panel rounded-xl p-4 border border-white/[0.04]">
                         <p className="text-xs text-on-surface-variant uppercase tracking-wider mb-1">Remaining</p>
                         <p className={`text-2xl font-bold ${isLow ? "text-error" : "text-secondary"}`}>
-                          {usage.limit === Infinity ? (
+                          {isUnlimited ? (
                             <span className="material-symbols-outlined text-2xl">all_inclusive</span>
                           ) : (
                             usage.remaining
@@ -108,20 +109,22 @@ export default function DashboardPage() {
                       </div>
                     </div>
 
-                    <div>
-                      <div className="flex justify-between mb-2">
-                        <span className="text-sm text-on-surface-variant">Daily Progress</span>
-                        <span className="text-sm font-semibold text-on-surface">{Math.round(progress)}%</span>
+                    {!isUnlimited && (
+                      <div>
+                        <div className="flex justify-between mb-2">
+                          <span className="text-sm text-on-surface-variant">Daily Progress</span>
+                          <span className="text-sm font-semibold text-on-surface">{Math.round(progress)}%</span>
+                        </div>
+                        <div className="w-full h-3 bg-surface-container-highest rounded-full overflow-hidden">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: `${progress}%` }}
+                            transition={{ duration: 0.8, ease: "easeOut" }}
+                            className={`h-full rounded-full ${progress > 80 ? "bg-error" : progress > 50 ? "bg-secondary" : "bg-primary"}`}
+                          />
+                        </div>
                       </div>
-                      <div className="w-full h-3 bg-surface-container-highest rounded-full overflow-hidden">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${progress}%` }}
-                          transition={{ duration: 0.8, ease: "easeOut" }}
-                          className={`h-full rounded-full ${progress > 80 ? "bg-error" : progress > 50 ? "bg-secondary" : "bg-primary"}`}
-                        />
-                      </div>
-                    </div>
+                    )}
 
                     {isLow && (
                       <motion.div
@@ -279,7 +282,7 @@ export default function DashboardPage() {
                   </div>
                   <div>
                     <p className="text-lg font-semibold text-on-surface capitalize">{session?.user?.plan || "free"}</p>
-                    <p className="text-sm text-on-surface-variant">{usage ? (usage.limit === Infinity ? "Unlimited uses" : `${usage.limit} uses per day`) : "Loading..."}</p>
+                    <p className="text-sm text-on-surface-variant">{usage ? (isUnlimited ? "Unlimited uses" : `${usage.limit} uses per day`) : "Loading..."}</p>
                   </div>
                 </div>
 
