@@ -28,6 +28,8 @@ function LoginForm() {
       if (result?.error) {
         if (result.error === "CredentialsSignin") {
           setError("Invalid email or password");
+        } else if (result.error === "ACCOUNT_SUSPENDED") {
+          setError("Your account has been suspended. Contact support.");
         } else {
           setError(result.error);
         }

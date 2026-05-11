@@ -33,6 +33,10 @@ export const {
 
         if (!user || !user.passwordHash) return null;
 
+        if (user.isSuspended) {
+          throw new Error("ACCOUNT_SUSPENDED");
+        }
+
         const valid = await bcrypt.compare(password, user.passwordHash);
         if (!valid) return null;
 
