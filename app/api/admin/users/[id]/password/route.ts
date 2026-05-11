@@ -5,12 +5,13 @@ import bcrypt from "bcryptjs";
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
   if (!session?.user?.isAdmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  const { id } = await params;
   const { password } = await request.json();
   if (!password || password.length < 6) {
     return NextResponse.json(
@@ -20,7 +21,7 @@ export async function POST(
   }
   const hash = await bcrypt.hash(password, 10);
   await prisma.user.update({
-    where: { id: params.id },
+    where: { id },
     data: { passwordHash: hash },
   });
   return NextResponse.json({ success: true });

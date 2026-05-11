@@ -4,15 +4,16 @@ import { prisma } from "@/lib/prisma";
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
   if (!session?.user?.isAdmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  const { id } = await params;
   const { plan, isSuspended } = await request.json();
   const user = await prisma.user.update({
-    where: { id: params.id },
+    where: { id },
     data: {
       ...(plan !== undefined && { plan }),
       ...(isSuspended !== undefined && { isSuspended }),
@@ -23,12 +24,13 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
   if (!session?.user?.isAdmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  await prisma.user.delete({ where: { id: params.id } });
+  const { id } = await params;
+  await prisma.user.delete({ where: { id } });
   return NextResponse.json({ success: true });
 }
