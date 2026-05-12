@@ -12,7 +12,7 @@ interface Track {
 }
 
 function safeFilename(name: string): string {
-  return name.replace(/[\\/:*?"<>|]/g, "_").trim();
+  return name.replace(/[\\\\/:*?"\u003c\u003e|]/g, "_").trim();
 }
 
 export async function POST(request: NextRequest) {
@@ -39,19 +39,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No tracks provided" }, { status: 400 });
     }
 
-    // Single track -> return file directly
+    // Single track -> stream directly
     if (tracks.length === 1) {
       const track = tracks[0];
-      const outDir = mkdtempSync(join(tmpdir(), "aivault-spotify-"));
-      const outTemplate = join(outDir, "%(title)s.%(ext)s");
       const query = `${track.name} ${track.artists.map((a) => a.name).join(" ")}`;
 
       const args: string[] = [
         "ytsearch1:" + query,
-        "-o", outTemplate,
+        "-o", "-",
         "--no-playlist",
         "--quiet",
         "--no-warnings",
+        "--no-progress",
+        "--extractor-args", "youtube:player-js=node",
       ];
       if (convertToMp3) {
         args.push("-x", "--audio-format", "mp3", "--audio-quality", "192K");
@@ -59,54 +59,49 @@ export async function POST(request: NextRequest) {
         args.push("-f", "ba");
       }
 
-      const exitCode = await new Promise<number>((resolve) => {
-        const proc = spawn("yt-dlp", args, { stdio: "ignore" });
-        proc.on("close", (code) => resolve(code ?? 1));
-        proc.on("error", () => resolve(1));
+      trackUsage({ userId, guestSessionId, guestIp, tool: "spotify", isAdmin }).catch(() => {});
+
+      const proc = spawn("yt-dlp", args, {
+        stdio: ["ignore", "pipe", "pipe"],
+        detached: false,
       });
 
-      if (exitCode !== 0) {
-        rmSync(outDir, { recursive: true, force: true });
-        return NextResponse.json({ error: "Download failed" }, { status: 500 });
-      }
-
-      const files = readdirSync(outDir);
-      if (files.length === 0) {
-        rmSync(outDir, { recursive: true, force: true });
-        return NextResponse.json({ error: "Downloaded file is empty" }, { status: 500 });
-      }
-
-      const downloadedFile = join(outDir, files[0]);
       const ext = convertToMp3 ? "mp3" : "m4a";
       const ct = convertToMp3 ? "audio/mpeg" : "audio/mp4";
       const filename = safeFilename(track.name) + "." + ext;
-      const fileSize = statSync(downloadedFile).size;
-      trackUsage({ userId, guestSessionId, guestIp, tool: "spotify", isAdmin }).catch(() => {});
 
-      const fileStream = createReadStream(downloadedFile);
-      const stream = new ReadableStream({
+      const stream = new ReadableStream<Uint8Array>({
         start(controller) {
-          fileStream.on("data", (chunk) => controller.enqueue(chunk));
-          fileStream.on("end", () => {
-            controller.close();
-            rmSync(outDir, { recursive: true, force: true });
+          proc.stdout.on("data", (chunk: Buffer) => {
+            controller.enqueue(new Uint8Array(chunk));
           });
-          fileStream.on("error", (err) => {
+          proc.stdout.on("end", () => {
+            controller.close();
+          });
+          proc.stdout.on("error", (err) => {
             controller.error(err);
-            rmSync(outDir, { recursive: true, force: true });
           });
         },
         cancel() {
-          fileStream.destroy();
-          rmSync(outDir, { recursive: true, force: true });
+          proc.stdout.destroy();
+          proc.stderr.destroy();
+          proc.kill("SIGKILL");
         },
+      });
+
+      proc.stderr.on("data", (chunk: Buffer) => {
+        console.error("yt-dlp stderr:", chunk.toString());
+      });
+
+      proc.on("error", (err) => {
+        console.error("yt-dlp spawn error:", err);
       });
 
       return new NextResponse(stream, {
         headers: {
           "Content-Type": ct,
-          "Content-Length": String(fileSize),
           "Content-Disposition": `attachment; filename="${filename}"`,
+          "Transfer-Encoding": "chunked",
         },
       });
     }
@@ -128,6 +123,7 @@ export async function POST(request: NextRequest) {
             "--no-playlist",
             "--quiet",
             "--no-warnings",
+            "--extractor-args", "youtube:player-js=node",
           ];
           if (convertToMp3) {
             args.push("-x", "--audio-format", "mp3", "--audio-quality", "192K");

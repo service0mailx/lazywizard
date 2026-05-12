@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
+import { useState, useEffect, Suspense } from "react";
 import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
 import { Layout } from "../components/Layout";
+import { UsageRing } from "../components/billing/UsageRing";
+import { PlanCard } from "../components/billing/PlanCard";
+import { PaymentHistory } from "../components/billing/PaymentHistory";
 
 interface UsageData {
   total: number;
@@ -22,8 +25,6 @@ const plans = [
     period: "forever",
     description: "Perfect for casual users exploring AI tools.",
     features: ["5 uses per day", "Basic models", "Standard speed", "Community support"],
-    cta: "Current Plan",
-    disabled: true,
   },
   {
     id: "pro",
@@ -32,8 +33,6 @@ const plans = [
     period: "/month",
     description: "Unlock higher limits and premium features.",
     features: ["50 uses per day", "All models including GPT-4o", "Priority speed", "Email support"],
-    cta: "Upgrade to Pro",
-    disabled: false,
     highlight: true,
   },
   {
@@ -42,21 +41,52 @@ const plans = [
     price: "$99",
     period: "one-time",
     description: "Pay once, use forever. Best value.",
-    features: ["Unlimited uses", "All current & future models", "Fastest speed", "Priority support", "Early access to new tools"],
-    cta: "Get Lifetime",
-    disabled: false,
+    features: ["Unlimited uses", "All current & future models", "Fastest speed", "Priority support", "Early access"],
   },
 ];
 
-const mockInvoices = [
-  { id: "inv_001", date: "2026-05-01", amount: "$9.99", status: "paid", plan: "Pro" },
-  { id: "inv_002", date: "2026-04-01", amount: "$9.99", status: "paid", plan: "Pro" },
-  { id: "inv_003", date: "2026-03-01", amount: "$9.99", status: "paid", plan: "Pro" },
-];
+function CheckoutBanners() {
+  const searchParams = useSearchParams();
+  const success = searchParams.get("success");
+  const canceled = searchParams.get("canceled");
+
+  if (!success && !canceled) return null;
+
+  return (
+    <>
+      {success && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6 p-4 rounded-xl bg-success/10 border border-success/20 text-success"
+        >
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined">check_circle</span>
+            <span>Payment successful! Your plan has been updated.</span>
+          </div>
+        </motion.div>
+      )}
+
+      {canceled && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6 p-4 rounded-xl bg-warning/10 border border-warning/20 text-warning"
+        >
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined">info</span>
+            <span>Checkout canceled. No charges were made.</span>
+          </div>
+        </motion.div>
+      )}
+    </>
+  );
+}
 
 export default function BillingPage() {
   const { data: session } = useSession();
   const [usage, setUsage] = useState<UsageData | null>(null);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
 
   useEffect(() => {
     fetch("/api/usage/today")
@@ -67,8 +97,45 @@ export default function BillingPage() {
       .catch(() => {});
   }, []);
 
-  const currentPlan = plans.find((p) => p.id === (session?.user?.plan || "free")) || plans[0];
-  const progress = usage ? Math.min(100, (usage.total / usage.limit) * 100) : 0;
+  const handleUpgrade = async (planId: string) => {
+    if (!session?.user) {
+      window.location.href = "/login?callbackUrl=/billing";
+      return;
+    }
+    setCheckoutLoading(true);
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: planId }),
+      });
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        alert("Failed to start checkout");
+        setCheckoutLoading(false);
+      }
+    } catch {
+      alert("Failed to start checkout");
+      setCheckoutLoading(false);
+    }
+  };
+
+  const handleManageSubscription = async () => {
+    try {
+      const res = await fetch("/api/stripe/portal", { method: "POST" });
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch {
+      alert("Failed to open billing portal");
+    }
+  };
+
+  const currentPlanId = session?.user?.plan || "free";
+  const isUnlimited = usage?.tier === "admin" || usage?.tier === "lifetime";
 
   return (
     <Layout title="Billing">
@@ -87,10 +154,14 @@ export default function BillingPage() {
             </p>
           </header>
 
+          <Suspense>
+            <CheckoutBanners />
+          </Suspense>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
-            {/* Left Column */}
+            {/* Main Column */}
             <div className="lg:col-span-8 flex flex-col gap-4 md:gap-6">
-              {/* Current Usage */}
+              {/* Usage Stats */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -104,37 +175,49 @@ export default function BillingPage() {
                 </div>
 
                 {usage ? (
-                  <div className="space-y-5">
-                    <div>
-                      <div className="flex justify-between mb-2">
-                        <span className="text-on-surface font-medium">Total Used</span>
-                        <span className="text-on-surface-variant">
-                          {usage.total} / {usage.limit}
-                        </span>
+                  <div className="flex flex-col sm:flex-row items-center gap-6">
+                    <UsageRing
+                      used={usage.total}
+                      limit={isUnlimited ? Math.max(usage.total, 1) : usage.limit}
+                    />
+                    <div className="flex-1 space-y-3 w-full">
+                      <div className="grid grid-cols-3 gap-3">
+                        <div className="glass-panel rounded-xl p-3 border border-white/[0.04]">
+                          <p className="text-xs text-on-surface-variant uppercase tracking-wider">Used</p>
+                          <p className="text-xl font-bold text-on-surface">{usage.total}</p>
+                        </div>
+                        <div className="glass-panel rounded-xl p-3 border border-white/[0.04]">
+                          <p className="text-xs text-on-surface-variant uppercase tracking-wider">Limit</p>
+                          <p className="text-xl font-bold text-on-surface">
+                            {isUnlimited ? (
+                              <span className="material-symbols-outlined text-2xl">all_inclusive</span>
+                            ) : (
+                              usage.limit
+                            )}
+                          </p>
+                        </div>
+                        <div className="glass-panel rounded-xl p-3 border border-white/[0.04]">
+                          <p className="text-xs text-on-surface-variant uppercase tracking-wider">Remaining</p>
+                          <p className="text-xl font-bold text-secondary">
+                            {isUnlimited ? (
+                              <span className="material-symbols-outlined text-2xl">all_inclusive</span>
+                            ) : (
+                              usage.remaining
+                            )}
+                          </p>
+                        </div>
                       </div>
-                      <div className="w-full h-3 bg-surface-container-highest rounded-full overflow-hidden">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${progress}%` }}
-                          transition={{ duration: 0.8, ease: "easeOut" }}
-                          className={`h-full rounded-full ${progress > 80 ? "bg-error" : progress > 50 ? "bg-secondary" : "bg-primary"}`}
-                        />
-                      </div>
-                      <p className="text-xs text-on-surface-variant mt-1">
-                        {usage.remaining} remaining today
-                      </p>
+                      {Object.entries(usage.byTool).length > 0 && (
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          {Object.entries(usage.byTool).map(([tool, count]) => (
+                            <div key={tool} className="glass-panel rounded-lg p-2 border border-white/[0.04]">
+                              <p className="text-[10px] text-on-surface-variant uppercase">{tool}</p>
+                              <p className="text-sm font-bold text-on-surface">{count}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
-
-                    {Object.entries(usage.byTool).length > 0 && (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        {Object.entries(usage.byTool).map(([tool, count]) => (
-                          <div key={tool} className="glass-panel rounded-xl p-3 border border-white/[0.04]">
-                            <p className="text-xs text-on-surface-variant uppercase tracking-wider">{tool}</p>
-                            <p className="text-lg font-bold text-on-surface">{count}</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 ) : (
                   <div className="flex items-center justify-center py-8">
@@ -159,65 +242,19 @@ export default function BillingPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {plans.map((plan, index) => (
-                    <motion.div
+                    <PlanCard
                       key={plan.id}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.15 + index * 0.08 }}
-                      className={`relative rounded-2xl p-5 border transition-all ${
-                        plan.highlight
-                          ? "border-primary/30 bg-primary/[0.03]"
-                          : "border-white/[0.06] bg-surface-container/40"
-                      } ${currentPlan.id === plan.id ? "ring-1 ring-primary/40" : ""}`}
-                    >
-                      {plan.highlight && (
-                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-primary text-on-primary text-[10px] font-bold uppercase tracking-wider">
-                          Most Popular
-                        </div>
-                      )}
-                      {currentPlan.id === plan.id && (
-                        <div className="absolute top-3 right-3">
-                          <span className="material-symbols-outlined text-primary text-lg">check_circle</span>
-                        </div>
-                      )}
-
-                      <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface mb-1">
-                        {plan.name}
-                      </h3>
-                      <div className="flex items-baseline gap-1 mb-3">
-                        <span className="text-2xl font-bold text-on-surface">{plan.price}</span>
-                        <span className="text-xs text-on-surface-variant">{plan.period}</span>
-                      </div>
-                      <p className="text-sm text-on-surface-variant mb-4">{plan.description}</p>
-
-                      <ul className="space-y-2 mb-5">
-                        {plan.features.map((f) => (
-                          <li key={f} className="flex items-start gap-2 text-sm text-on-surface-variant">
-                            <span className="material-symbols-outlined text-primary text-[16px] mt-0.5">check</span>
-                            {f}
-                          </li>
-                        ))}
-                      </ul>
-
-                      <button
-                        disabled={plan.disabled || currentPlan.id === plan.id}
-                        className={`w-full py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                          plan.disabled || currentPlan.id === plan.id
-                            ? "bg-surface-container-high text-on-surface-variant cursor-not-allowed"
-                            : plan.highlight
-                              ? "bg-primary text-on-primary hover:shadow-[0_0_20px_rgba(208,188,255,0.4)]"
-                              : "bg-surface-container-high text-on-surface hover:bg-surface-container-highest border border-white/[0.06]"
-                        }`}
-                      >
-                        {currentPlan.id === plan.id ? "Current Plan" : plan.cta}
-                      </button>
-                    </motion.div>
+                      plan={plan}
+                      isCurrent={currentPlanId === plan.id}
+                      onUpgrade={() => handleUpgrade(plan.id)}
+                      index={index}
+                    />
                   ))}
                 </div>
               </motion.div>
             </div>
 
-            {/* Right Column */}
+            {/* Sidebar */}
             <div className="lg:col-span-4 flex flex-col gap-4 md:gap-6">
               {/* Current Plan Card */}
               <motion.div
@@ -238,26 +275,21 @@ export default function BillingPage() {
                     <span className="material-symbols-outlined text-primary text-2xl">workspace_premium</span>
                   </div>
                   <div>
-                    <p className="font-semibold text-on-surface text-lg">{currentPlan.name}</p>
-                    <p className="text-sm text-on-surface-variant">{currentPlan.price} {currentPlan.period}</p>
+                    <p className="font-semibold text-on-surface text-lg capitalize">{currentPlanId}</p>
+                    <p className="text-sm text-on-surface-variant">
+                      {plans.find((p) => p.id === currentPlanId)?.price} {plans.find((p) => p.id === currentPlanId)?.period}
+                    </p>
                   </div>
                 </div>
 
-                <div className="space-y-2 mb-4">
-                  {currentPlan.features.slice(0, 3).map((f) => (
-                    <div key={f} className="flex items-center gap-2 text-sm text-on-surface-variant">
-                      <span className="material-symbols-outlined text-primary text-[16px]">check</span>
-                      {f}
-                    </div>
-                  ))}
-                </div>
-
-                <Link
-                  href="/pricing"
-                  className="block w-full text-center py-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-sm font-semibold hover:bg-primary/20 transition-all"
-                >
-                  View Pricing Details
-                </Link>
+                {currentPlanId !== "free" && (
+                  <button
+                    onClick={handleManageSubscription}
+                    className="w-full py-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-sm font-semibold hover:bg-primary/20 transition-all mb-3"
+                  >
+                    Manage Subscription
+                  </button>
+                )}
               </motion.div>
 
               {/* Payment History */}
@@ -273,27 +305,7 @@ export default function BillingPage() {
                     Payment History
                   </h2>
                 </div>
-
-                {mockInvoices.length > 0 ? (
-                  <div className="space-y-3">
-                    {mockInvoices.map((inv) => (
-                      <div key={inv.id} className="flex items-center justify-between p-3 rounded-xl bg-surface-container/40 border border-white/[0.04]">
-                        <div>
-                          <p className="text-sm font-medium text-on-surface">{inv.plan}</p>
-                          <p className="text-xs text-on-surface-variant">{inv.date}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-sm font-semibold text-on-surface">{inv.amount}</p>
-                          <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-semibold">
-                            {inv.status}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-on-surface-variant text-center py-4">No payment history yet.</p>
-                )}
+                <PaymentHistory />
               </motion.div>
             </div>
           </div>

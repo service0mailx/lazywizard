@@ -28,9 +28,16 @@ export function middleware(request: NextRequest) {
     }
   }
 
+  // Homepage — redirect logged-in users to dashboard
+  if (pathname === "/") {
+    if (token) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/dashboard", "/login", "/signup", "/user", "/billing", "/history"],
+  matcher: ["/", "/dashboard", "/login", "/signup", "/user", "/billing", "/history"],
 };

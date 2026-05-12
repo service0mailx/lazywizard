@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { spawn } from "child_process";
-import { createReadStream, rmSync, readdirSync, statSync } from "fs";
-import { mkdtempSync } from "fs";
+import { createReadStream, mkdtempSync, rmSync, readdirSync, statSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { auth } from "@/lib/auth";
@@ -36,25 +35,28 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "URL is required" }, { status: 400 });
     }
 
-    const outDir = mkdtempSync(join(tmpdir(), "aivault-media-"));
-    const outTemplate = join(outDir, "%(title)s.%(ext)s");
+    const outDir = mkdtempSync(join(tmpdir(), "aivault-dl-"));
+    const outTemplate = join(outDir, "download.%(ext)s");
 
-    // Determine yt-dlp arguments based on format
     const args: string[] = [
       url,
       "--no-playlist",
       "--quiet",
       "--no-warnings",
+      "--no-progress",
       "-o", outTemplate,
+      "--extractor-args", "youtube:player-js=node",
     ];
 
     if (format === "mp3") {
-      args.push("-x", "--audio-format", "mp3", "--audio-quality", "192K");
+      args.push("-f", "bestaudio", "-x", "--audio-format", "mp3", "--audio-quality", "192K");
     } else if (format === "mp4") {
-      args.push("-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4] / bv*+ba/b");
+      args.push("-f", "bestvideo*+bestaudio/best", "--merge-output-format", "mp4");
     } else {
-      args.push("-f", "bv*+ba/b");
+      args.push("-f", "bestvideo*+bestaudio/best", "--merge-output-format", "mp4");
     }
+
+    trackUsage({ userId, guestSessionId, guestIp, tool: "download", isAdmin }).catch(() => {});
 
     await new Promise<void>((resolve, reject) => {
       const proc = spawn("yt-dlp", args, { stdio: "ignore" });
@@ -65,7 +67,6 @@ export async function POST(request: NextRequest) {
       proc.on("error", (err) => reject(err));
     });
 
-    // Find the downloaded file
     const files = readdirSync(outDir);
     if (files.length === 0) {
       rmSync(outDir, { recursive: true, force: true });
@@ -76,12 +77,13 @@ export async function POST(request: NextRequest) {
     const ct = format === "mp3" ? "audio/mpeg" : "video/mp4";
     const ext = format === "mp3" ? "mp3" : "mp4";
     const fileSize = statSync(downloadedFile).size;
-    trackUsage({ userId, guestSessionId, guestIp, tool: "download", isAdmin }).catch(() => {});
 
     const fileStream = createReadStream(downloadedFile);
-    const stream = new ReadableStream({
+    const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        fileStream.on("data", (chunk) => controller.enqueue(chunk));
+        fileStream.on("data", (chunk: Buffer) => {
+          controller.enqueue(new Uint8Array(chunk));
+        });
         fileStream.on("end", () => {
           controller.close();
           rmSync(outDir, { recursive: true, force: true });

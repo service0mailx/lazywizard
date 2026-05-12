@@ -5,6 +5,10 @@ import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Layout } from "../components/Layout";
+import { StatsCard } from "../components/admin/StatsCard";
+import { UserChart } from "../components/admin/UserChart";
+import { CustomSelect } from "../components/admin/CustomSelect";
+import { CustomDatePicker } from "../components/admin/CustomDatePicker";
 
 interface UserRow {
   id: string;
@@ -17,6 +21,14 @@ interface UserRow {
   isSuspended: boolean;
   createdAt: string;
   _count: { usageLogs: number };
+}
+
+interface DashboardStats {
+  totalUsers: number;
+  activeToday: number;
+  revenue: number;
+  signups: { labels: string[]; data: number[] };
+  plans: Record<string, number>;
 }
 
 function planStatusLabel(u: UserRow): { text: string; classes: string } {
@@ -42,6 +54,10 @@ export default function AdminPage() {
   const [expiryEdits, setExpiryEdits] = useState<Record<string, string>>({});
   const [limitEdits, setLimitEdits] = useState<Record<string, string>>({});
 
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [signupAfter, setSignupAfter] = useState("");
+
   const [proPrice, setProPrice] = useState("9");
   const [lifetimePrice, setLifetimePrice] = useState("49");
   const [priceSaved, setPriceSaved] = useState(false);
@@ -53,6 +69,7 @@ export default function AdminPage() {
       if (!res.ok) throw new Error("Failed to fetch");
       const data = await res.json();
       setUsers(data);
+      setSelectedIds(new Set());
     } catch {
       // ignore
     } finally {
@@ -60,14 +77,26 @@ export default function AdminPage() {
     }
   }, [query]);
 
+  const fetchStats = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/stats");
+      if (!res.ok) throw new Error("Failed to fetch stats");
+      const data = await res.json();
+      setStats(data);
+    } catch {
+      // ignore
+    }
+  }, []);
+
   useEffect(() => {
     if (status === "unauthenticated") {
       router.push("/login?callbackUrl=/admin");
     }
     if (isAdmin) {
       fetchUsers();
+      fetchStats();
     }
-  }, [status, isAdmin, router, fetchUsers]);
+  }, [status, isAdmin, router, fetchUsers, fetchStats]);
 
   useEffect(() => {
     fetch("/api/config")
@@ -149,6 +178,51 @@ export default function AdminPage() {
     }
   };
 
+  const toggleSelectAll = () => {
+    if (selectedIds.size === displayUsers.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(displayUsers.map((u) => u.id)));
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    const next = new Set(selectedIds);
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    setSelectedIds(next);
+  };
+
+  const bulkSuspend = async () => {
+    if (!selectedIds.size) return;
+    await Promise.all(
+      Array.from(selectedIds).map((id) =>
+        fetch(`/api/admin/users/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ isSuspended: true }),
+        })
+      )
+    );
+    setSelectedIds(new Set());
+    fetchUsers();
+  };
+
+  const bulkDelete = async () => {
+    if (!selectedIds.size) return;
+    if (!confirm(`Delete ${selectedIds.size} users permanently?`)) return;
+    await Promise.all(
+      Array.from(selectedIds).map((id) =>
+        fetch(`/api/admin/users/${id}`, { method: "DELETE" })
+      )
+    );
+    setSelectedIds(new Set());
+    fetchUsers();
+  };
+
   if (status === "loading") {
     return (
       <Layout title="Admin Panel">
@@ -169,6 +243,14 @@ export default function AdminPage() {
     );
   }
 
+  const displayUsers = users
+    .filter((u) => {
+      if (!signupAfter) return true;
+      return new Date(u.createdAt) >= new Date(signupAfter + "T00:00:00");
+    })
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 5);
+
   return (
     <Layout title="Admin Panel">
       <main className="flex-1 overflow-auto p-4 md:p-6">
@@ -182,13 +264,52 @@ export default function AdminPage() {
               Admin Panel
             </motion.h1>
             <p className="text-base md:text-lg text-on-surface-variant leading-relaxed">
-              Manage users, plans, and site configuration.
+              Manage users, plans, and pricing.
             </p>
           </header>
 
+          {/* Stats Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+            <StatsCard
+              title="Total Users"
+              value={stats?.totalUsers ?? 0}
+              icon="people"
+              color="primary"
+              delay={0}
+            />
+            <StatsCard
+              title="Active Today"
+              value={stats?.activeToday ?? 0}
+              icon="trending_up"
+              color="secondary"
+              delay={0.05}
+            />
+            <StatsCard
+              title="Revenue MTD"
+              value={`$${stats?.revenue?.toFixed(2) ?? "0.00"}`}
+              icon="payments"
+              color="success"
+              delay={0.1}
+            />
+            <StatsCard
+              title="Support Tickets"
+              value={0}
+              icon="support_agent"
+              color="error"
+              delay={0.15}
+            />
+          </div>
+
+          {/* Charts Section */}
+          <div className="mb-6">
+            <UserChart />
+          </div>
+
+          {/* User Management */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
             className="glass-panel rounded-2xl p-5 md:p-6 mb-6"
           >
             <div className="flex items-center gap-3 mb-4">
@@ -198,7 +319,7 @@ export default function AdminPage() {
               </h2>
             </div>
 
-            <div className="flex gap-2 mb-4">
+            <div className="flex flex-col sm:flex-row gap-2 mb-4">
               <input
                 type="text"
                 value={query}
@@ -207,70 +328,279 @@ export default function AdminPage() {
                 placeholder="Search by email or name..."
                 className="flex-1 bg-surface-container-low border border-white/[0.08] rounded-lg px-4 py-2.5 text-sm text-on-surface placeholder:text-outline-variant focus:outline-none focus:border-secondary/50 transition-all"
               />
-              <button
-                onClick={fetchUsers}
-                className="px-4 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:shadow-[0_0_15px_rgba(208,188,255,0.4)] transition-all active:scale-95"
-              >
-                Search
-              </button>
+              <div className="flex gap-2">
+                <CustomDatePicker
+                  value={signupAfter}
+                  onChange={(val) => setSignupAfter(val)}
+                  className="w-40"
+                />
+                <button
+                  onClick={fetchUsers}
+                  className="px-4 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:shadow-[0_0_15px_rgba(208,188,255,0.4)] transition-all active:scale-95"
+                >
+                  Search
+                </button>
+              </div>
             </div>
+
+            {selectedIds.size > 0 && (
+              <div className="flex items-center gap-2 mb-3">
+                <span className="text-xs text-on-surface-variant">
+                  {selectedIds.size} selected
+                </span>
+                <button
+                  onClick={bulkSuspend}
+                  className="px-3 py-1.5 rounded-lg bg-warning/10 text-warning text-xs font-semibold hover:bg-warning/20 transition-all"
+                >
+                  Suspend
+                </button>
+                <button
+                  onClick={bulkDelete}
+                  className="px-3 py-1.5 rounded-lg bg-error/10 text-error text-xs font-semibold hover:bg-error/20 transition-all"
+                >
+                  Delete
+                </button>
+              </div>
+            )}
 
             {loading ? (
               <div className="flex items-center justify-center py-12">
                 <span className="material-symbols-outlined animate-spin text-primary text-2xl">progress_activity</span>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
-                  <thead>
-                    <tr className="border-b border-white/[0.06] text-on-surface-variant">
-                      <th className="py-3 px-4">Email</th>
-                      <th className="py-3 px-4">Name</th>
-                      <th className="py-3 px-4">Plan</th>
-                      <th className="py-3 px-4">Expires</th>
-                      <th className="py-3 px-4">Limit</th>
-                      <th className="py-3 px-4">Usage</th>
-                      <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/[0.04]">
-                    {users.map((u) => (
-                      <tr key={u.id} className="hover:bg-white/[0.02] transition-colors">
-                        <td className="py-3 px-4 text-on-surface">{u.email}</td>
-                        <td className="py-3 px-4 text-on-surface">{u.name || "—"}</td>
-                        <td className="py-3 px-4">
-                          <select
-                            value={u.plan}
-                            onChange={(e) => updatePlan(u.id, e.target.value)}
-                            className="bg-surface-container-low border border-white/[0.08] rounded-lg px-2 py-1 text-xs text-on-surface focus:outline-none"
-                          >
-                            <option value="guest">guest</option>
-                            <option value="free">free</option>
-                            <option value="pro">pro</option>
-                            <option value="lifetime">lifetime</option>
-                          </select>
-                        </td>
-                        <td className="py-3 px-4">
+              <>
+                {/* Desktop Table */}
+                <div className="hidden sm:block overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead>
+                      <tr className="border-b border-white/[0.06] text-on-surface-variant">
+                        <th className="py-3 px-4">
                           <input
-                            type="date"
+                            type="checkbox"
+                            checked={displayUsers.length > 0 && selectedIds.size === displayUsers.length}
+                            onChange={toggleSelectAll}
+                            className="w-4 h-4 accent-primary rounded"
+                          />
+                        </th>
+                        <th className="py-3 px-4">Email</th>
+                        <th className="py-3 px-4">Name</th>
+                        <th className="py-3 px-4">Plan</th>
+                        <th className="py-3 px-4">Expires</th>
+                        <th className="py-3 px-4">Limit</th>
+                        <th className="py-3 px-4">Usage</th>
+                        <th className="py-3 px-4">Status</th>
+                        <th className="py-3 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.04]">
+                      {displayUsers.map((u) => (
+                        <tr key={u.id} className="hover:bg-white/[0.02] transition-colors">
+                          <td className="py-3 px-4">
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.has(u.id)}
+                              onChange={() => toggleSelect(u.id)}
+                              className="w-4 h-4 accent-primary rounded"
+                            />
+                          </td>
+                          <td className="py-3 px-4 text-on-surface">{u.email}</td>
+                          <td className="py-3 px-4 text-on-surface">{u.name || "—"}</td>
+                          <td className="py-3 px-4">
+                            <CustomSelect
+                              value={u.plan}
+                              options={[
+                                { value: "guest", label: "Guest" },
+                                { value: "free", label: "Free" },
+                                { value: "pro", label: "Pro" },
+                                { value: "lifetime", label: "Lifetime" },
+                              ]}
+                              onChange={(val) => updatePlan(u.id, val)}
+                            />
+                          </td>
+                          <td className="py-3 px-4">
+                            <CustomDatePicker
+                              value={expiryEdits[u.id] ?? (u.planExpiresAt ? u.planExpiresAt.split("T")[0] : "")}
+                              onChange={(val) => {
+                                setExpiryEdits((prev) => ({ ...prev, [u.id]: val }));
+                                if (val !== undefined) {
+                                  fetch(`/api/admin/users/${u.id}`, {
+                                    method: "PATCH",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ planExpiresAt: val || null }),
+                                  }).then(() => fetchUsers());
+                                }
+                              }}
+                            />
+                          </td>
+                          <td className="py-3 px-4">
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder="∞"
+                              value={limitEdits[u.id] ?? (u.customLimit !== null ? u.customLimit : "")}
+                              onChange={(e) => setLimitEdits((prev) => ({ ...prev, [u.id]: e.target.value }))}
+                              onBlur={async () => {
+                                const val = limitEdits[u.id];
+                                if (val !== undefined) {
+                                  await fetch(`/api/admin/users/${u.id}`, {
+                                    method: "PATCH",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ customLimit: val === "" ? null : parseInt(val, 10) }),
+                                  });
+                                  fetchUsers();
+                                }
+                              }}
+                              className="w-20 bg-surface-container-low border border-white/[0.08] rounded-lg px-2 py-1 text-xs text-on-surface focus:outline-none"
+                            />
+                          </td>
+                          <td className="py-3 px-4 text-on-surface-variant">{u._count.usageLogs}</td>
+                          <td className="py-3 px-4">
+                            {u.isSuspended ? (
+                              <span className="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-error/15 text-error">
+                                Suspended
+                              </span>
+                            ) : u.isAdmin ? (
+                              <span className="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/15 text-primary">
+                                Admin
+                              </span>
+                            ) : (
+                              <span className={`text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${planStatusLabel(u).classes}`}>
+                                {planStatusLabel(u).text}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                onClick={() => toggleSuspend(u.id, !u.isSuspended)}
+                                className={`p-1.5 rounded-lg transition-colors ${
+                                  u.isSuspended
+                                    ? "text-success hover:bg-success/10"
+                                    : "text-warning hover:bg-warning/10"
+                                }`}
+                                title={u.isSuspended ? "Activate" : "Suspend"}
+                              >
+                                <span className="material-symbols-outlined text-[18px]">
+                                  {u.isSuspended ? "play_arrow" : "pause"}
+                                </span>
+                              </button>
+                              <button
+                                onClick={() => setPasswordOpenId(passwordOpenId === u.id ? null : u.id)}
+                                className="p-1.5 rounded-lg text-secondary hover:bg-secondary/10 transition-colors"
+                                title="Reset password"
+                              >
+                                <span className="material-symbols-outlined text-[18px]">key</span>
+                              </button>
+                              <button
+                                onClick={() => deleteUser(u.id)}
+                                className="p-1.5 rounded-lg text-destructive hover:bg-destructive/10 transition-colors"
+                                title="Delete"
+                              >
+                                <span className="material-symbols-outlined text-[18px]">delete</span>
+                              </button>
+                            </div>
+                            {passwordOpenId === u.id && (
+                              <div className="mt-2 flex gap-2">
+                                <input
+                                  type="text"
+                                  value={newPassword}
+                                  onChange={(e) => setNewPassword(e.target.value)}
+                                  placeholder="New password (min 6)"
+                                  className="flex-1 bg-surface-container-low border border-white/[0.08] rounded-lg px-3 py-1.5 text-xs text-on-surface placeholder:text-outline-variant focus:outline-none"
+                                />
+                                <button
+                                  onClick={() => resetPassword(u.id)}
+                                  className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:shadow-[0_0_10px_rgba(208,188,255,0.4)] transition-all"
+                                >
+                                  Save
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                      {displayUsers.length === 0 && (
+                        <tr>
+                          <td colSpan={9} className="py-8 text-center text-on-surface-variant">
+                            No users found.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Cards */}
+                <div className="sm:hidden space-y-3">
+                  {displayUsers.map((u) => (
+                    <motion.div
+                      key={u.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="bg-surface-container-low/50 border border-white/[0.06] rounded-xl p-4 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.has(u.id)}
+                            onChange={() => toggleSelect(u.id)}
+                            className="w-4 h-4 accent-primary rounded"
+                          />
+                          <div>
+                            <p className="text-sm font-medium text-on-surface">{u.email}</p>
+                            <p className="text-xs text-on-surface-variant">{u.name || "—"}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {u.isSuspended ? (
+                            <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-error/15 text-error">
+                              Suspended
+                            </span>
+                          ) : u.isAdmin ? (
+                            <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/15 text-primary">
+                              Admin
+                            </span>
+                          ) : (
+                            <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${planStatusLabel(u).classes}`}>
+                              {planStatusLabel(u).text}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <p className="text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Plan</p>
+                          <CustomSelect
+                            value={u.plan}
+                            options={[
+                              { value: "guest", label: "Guest" },
+                              { value: "free", label: "Free" },
+                              { value: "pro", label: "Pro" },
+                              { value: "lifetime", label: "Lifetime" },
+                            ]}
+                            onChange={(val) => updatePlan(u.id, val)}
+                          />
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Expires</p>
+                          <CustomDatePicker
                             value={expiryEdits[u.id] ?? (u.planExpiresAt ? u.planExpiresAt.split("T")[0] : "")}
-                            onChange={(e) => setExpiryEdits((prev) => ({ ...prev, [u.id]: e.target.value }))}
-                            onBlur={async () => {
-                              const val = expiryEdits[u.id];
+                            onChange={(val) => {
+                              setExpiryEdits((prev) => ({ ...prev, [u.id]: val }));
                               if (val !== undefined) {
-                                await fetch(`/api/admin/users/${u.id}`, {
+                                fetch(`/api/admin/users/${u.id}`, {
                                   method: "PATCH",
                                   headers: { "Content-Type": "application/json" },
                                   body: JSON.stringify({ planExpiresAt: val || null }),
-                                });
-                                fetchUsers();
+                                }).then(() => fetchUsers());
                               }
                             }}
-                            className="bg-surface-container-low border border-white/[0.08] rounded-lg px-2 py-1 text-xs text-on-surface focus:outline-none"
                           />
-                        </td>
-                        <td className="py-3 px-4">
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Limit</p>
                           <input
                             type="number"
                             min="0"
@@ -288,93 +618,80 @@ export default function AdminPage() {
                                 fetchUsers();
                               }
                             }}
-                            className="w-20 bg-surface-container-low border border-white/[0.08] rounded-lg px-2 py-1 text-xs text-on-surface focus:outline-none"
+                            className="w-full bg-surface-container-low border border-white/[0.08] rounded-lg px-2 py-1 text-xs text-on-surface focus:outline-none"
                           />
-                        </td>
-                        <td className="py-3 px-4 text-on-surface-variant">{u._count.usageLogs}</td>
-                        <td className="py-3 px-4">
-                          {u.isSuspended ? (
-                            <span className="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-error/15 text-error">
-                              Suspended
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-on-surface-variant uppercase tracking-wider mb-1">Usage</p>
+                          <p className="text-sm text-on-surface font-medium">{u._count.usageLogs}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-2 border-t border-white/[0.04]">
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => toggleSuspend(u.id, !u.isSuspended)}
+                            className={`p-2 rounded-lg transition-colors ${
+                              u.isSuspended
+                                ? "text-success hover:bg-success/10"
+                                : "text-warning hover:bg-warning/10"
+                            }`}
+                            title={u.isSuspended ? "Activate" : "Suspend"}
+                          >
+                            <span className="material-symbols-outlined text-[18px]">
+                              {u.isSuspended ? "play_arrow" : "pause"}
                             </span>
-                          ) : u.isAdmin ? (
-                            <span className="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/15 text-primary">
-                              Admin
-                            </span>
-                          ) : (
-                            <span className={`text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${planStatusLabel(u).classes}`}>
-                              {planStatusLabel(u).text}
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              onClick={() => toggleSuspend(u.id, !u.isSuspended)}
-                              className={`p-1.5 rounded-lg transition-colors ${
-                                u.isSuspended
-                                  ? "text-success hover:bg-success/10"
-                                  : "text-warning hover:bg-warning/10"
-                              }`}
-                              title={u.isSuspended ? "Activate" : "Suspend"}
-                            >
-                              <span className="material-symbols-outlined text-[18px]">
-                                {u.isSuspended ? "play_arrow" : "pause"}
-                              </span>
-                            </button>
-                            <button
-                              onClick={() => setPasswordOpenId(passwordOpenId === u.id ? null : u.id)}
-                              className="p-1.5 rounded-lg text-secondary hover:bg-secondary/10 transition-colors"
-                              title="Reset password"
-                            >
-                              <span className="material-symbols-outlined text-[18px]">key</span>
-                            </button>
-                            <button
-                              onClick={() => deleteUser(u.id)}
-                              className="p-1.5 rounded-lg text-destructive hover:bg-destructive/10 transition-colors"
-                              title="Delete"
-                            >
-                              <span className="material-symbols-outlined text-[18px]">delete</span>
-                            </button>
-                          </div>
-                          {passwordOpenId === u.id && (
-                            <div className="mt-2 flex gap-2">
-                              <input
-                                type="text"
-                                value={newPassword}
-                                onChange={(e) => setNewPassword(e.target.value)}
-                                placeholder="New password (min 6)"
-                                className="flex-1 bg-surface-container-low border border-white/[0.08] rounded-lg px-3 py-1.5 text-xs text-on-surface placeholder:text-outline-variant focus:outline-none"
-                              />
-                              <button
-                                onClick={() => resetPassword(u.id)}
-                                className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:shadow-[0_0_10px_rgba(208,188,255,0.4)] transition-all"
-                              >
-                                Save
-                              </button>
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                    {users.length === 0 && (
-                      <tr>
-                        <td colSpan={8} className="py-8 text-center text-on-surface-variant">
-                          No users found.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                          </button>
+                          <button
+                            onClick={() => setPasswordOpenId(passwordOpenId === u.id ? null : u.id)}
+                            className="p-2 rounded-lg text-secondary hover:bg-secondary/10 transition-colors"
+                            title="Reset password"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">key</span>
+                          </button>
+                          <button
+                            onClick={() => deleteUser(u.id)}
+                            className="p-2 rounded-lg text-destructive hover:bg-destructive/10 transition-colors"
+                            title="Delete"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">delete</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {passwordOpenId === u.id && (
+                        <div className="flex gap-2 pt-2">
+                          <input
+                            type="text"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            placeholder="New password (min 6)"
+                            className="flex-1 bg-surface-container-low border border-white/[0.08] rounded-lg px-3 py-1.5 text-xs text-on-surface placeholder:text-outline-variant focus:outline-none"
+                          />
+                          <button
+                            onClick={() => resetPassword(u.id)}
+                            className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:shadow-[0_0_10px_rgba(208,188,255,0.4)] transition-all"
+                          >
+                            Save
+                          </button>
+                        </div>
+                      )}
+                    </motion.div>
+                  ))}
+                  {displayUsers.length === 0 && (
+                    <p className="py-8 text-center text-on-surface-variant text-sm">No users found.</p>
+                  )}
+                </div>
+              </>
             )}
           </motion.div>
 
+          {/* Pricing Settings */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="glass-panel rounded-2xl p-5 md:p-6"
+            transition={{ delay: 0.15 }}
+            className="glass-panel rounded-2xl p-5 md:p-6 mb-6"
           >
             <div className="flex items-center gap-3 mb-4">
               <span className="material-symbols-outlined text-primary">payments</span>
@@ -433,6 +750,7 @@ export default function AdminPage() {
               )}
             </div>
           </motion.div>
+
         </div>
       </main>
     </Layout>

@@ -38,7 +38,7 @@ export default function DashboardPage() {
   }, []);
 
   const isUnlimited = usage ? usage.tier === "admin" || usage.tier === "lifetime" || usage.limit === null || usage.limit === Infinity : false;
-  const progress = usage && !isUnlimited ? Math.min(100, (usage.total / (usage.limit || 1)) * 100) : 0;
+  const progress = usage ? (isUnlimited ? 100 : Math.min(100, (usage.total / (usage.limit || 1)) * 100)) : 0;
   const isLow = usage && !isUnlimited ? (usage.remaining || 0) <= 2 : false;
 
   return (
@@ -109,22 +109,30 @@ export default function DashboardPage() {
                       </div>
                     </div>
 
-                    {!isUnlimited && (
-                      <div>
-                        <div className="flex justify-between mb-2">
-                          <span className="text-sm text-on-surface-variant">Daily Progress</span>
-                          <span className="text-sm font-semibold text-on-surface">{Math.round(progress)}%</span>
-                        </div>
-                        <div className="w-full h-3 bg-surface-container-highest rounded-full overflow-hidden">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${progress}%` }}
-                            transition={{ duration: 0.8, ease: "easeOut" }}
-                            className={`h-full rounded-full ${progress > 80 ? "bg-error" : progress > 50 ? "bg-secondary" : "bg-primary"}`}
-                          />
-                        </div>
+                    <div>
+                      <div className="flex justify-between mb-2">
+                        <span className="text-sm text-on-surface-variant">Daily Progress</span>
+                        <span className="text-sm font-semibold text-on-surface">
+                          {isUnlimited ? "∞" : `${Math.round(progress)}%`}
+                        </span>
                       </div>
-                    )}
+                      <div className="w-full h-3 bg-surface-container-highest rounded-full overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${progress}%` }}
+                          transition={{ duration: 0.8, ease: "easeOut" }}
+                          className={`h-full rounded-full ${
+                            isUnlimited
+                              ? "bg-primary"
+                              : progress > 80
+                                ? "bg-error"
+                                : progress > 50
+                                  ? "bg-secondary"
+                                  : "bg-primary"
+                          }`}
+                        />
+                      </div>
+                    </div>
 
                     {isLow && (
                       <motion.div
