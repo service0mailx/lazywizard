@@ -105,3 +105,17 @@ model Invoice {
   stripeInvoiceId  String?
   createdAt        DateTime @default(now())
 }
+
+model Activity {
+  id             String   @id @default(cuid())
+  userId         String?
+  guestIp        String?
+  guestSessionId String?
+  type           String
+  label          String
+  tag            String
+  createdAt      DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([guestSessionId, createdAt])
+}

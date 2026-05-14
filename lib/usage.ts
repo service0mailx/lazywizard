@@ -83,6 +83,33 @@ export async function checkUsage({
   };
 }
 
+export async function trackActivity({
+  userId,
+  guestSessionId,
+  guestIp,
+  type,
+  label,
+  tag,
+}: {
+  userId?: string;
+  guestSessionId?: string;
+  guestIp?: string;
+  type: ToolType;
+  label: string;
+  tag: string;
+}) {
+  await prisma.activity.create({
+    data: {
+      userId: userId || null,
+      guestSessionId: guestSessionId || null,
+      guestIp: guestIp ? hashIp(guestIp) : null,
+      type,
+      label,
+      tag,
+    },
+  });
+}
+
 export async function trackUsage({
   userId,
   guestSessionId,

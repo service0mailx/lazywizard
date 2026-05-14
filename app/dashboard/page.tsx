@@ -25,8 +25,12 @@ const quickActions = [
 export default function DashboardPage() {
   const { data: session } = useSession();
   const [usage, setUsage] = useState<UsageData | null>(null);
-  const { activities } = useActivityStore();
+  const { activities, syncActivities } = useActivityStore();
   const recent = activities.slice(0, 5);
+
+  useEffect(() => {
+    syncActivities();
+  }, [syncActivities]);
 
   useEffect(() => {
     fetch("/api/usage/today")

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { Layout } from "../components/Layout";
@@ -30,9 +30,13 @@ const routeMap: Record<ActivityType, string> = {
 };
 
 export default function HistoryPage() {
-  const { activities, clearActivities } = useActivityStore();
+  const { activities, clearActivities, syncActivities } = useActivityStore();
   const [filter, setFilter] = useState<ActivityType | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    syncActivities();
+  }, [syncActivities]);
 
   const filtered = activities
     .filter((a) => (filter === "all" || a.type === filter))
