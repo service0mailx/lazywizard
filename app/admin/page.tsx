@@ -61,6 +61,8 @@ export default function AdminPage() {
   const [proPrice, setProPrice] = useState("9");
   const [lifetimePrice, setLifetimePrice] = useState("49");
   const [priceSaved, setPriceSaved] = useState(false);
+  const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -117,6 +119,7 @@ export default function AdminPage() {
 
   const savePrices = async () => {
     setPriceSaved(false);
+    setError("");
     const res = await fetch("/api/admin/config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -131,7 +134,7 @@ export default function AdminPage() {
       setPriceSaved(true);
       setTimeout(() => setPriceSaved(false), 2000);
     } else {
-      alert("Failed to save prices");
+      setError("Failed to save prices. Please try again.");
     }
   };
 
@@ -160,8 +163,10 @@ export default function AdminPage() {
   };
 
   const resetPassword = async (id: string) => {
+    setError("");
+    setSuccessMsg("");
     if (!newPassword || newPassword.length < 6) {
-      alert("Password must be at least 6 characters");
+      setError("Password must be at least 6 characters");
       return;
     }
     const res = await fetch(`/api/admin/users/${id}/password`, {
@@ -172,9 +177,10 @@ export default function AdminPage() {
     if (res.ok) {
       setPasswordOpenId(null);
       setNewPassword("");
-      alert("Password updated");
+      setSuccessMsg("Password updated successfully");
+      setTimeout(() => setSuccessMsg(""), 3000);
     } else {
-      alert("Failed to update password");
+      setError("Failed to update password");
     }
   };
 
@@ -267,6 +273,32 @@ export default function AdminPage() {
               Manage users, plans, and pricing.
             </p>
           </header>
+
+          {error && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-6 p-4 rounded-xl bg-error/10 border border-error/20 text-error"
+            >
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined">error</span>
+                <span>{error}</span>
+              </div>
+            </motion.div>
+          )}
+
+          {successMsg && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-6 p-4 rounded-xl bg-success/10 border border-success/20 text-success"
+            >
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined">check_circle</span>
+                <span>{successMsg}</span>
+              </div>
+            </motion.div>
+          )}
 
           {/* Stats Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">

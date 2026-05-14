@@ -87,6 +87,8 @@ export default function BillingPage() {
   const { data: session } = useSession();
   const [usage, setUsage] = useState<UsageData | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
 
   useEffect(() => {
     fetch("/api/usage/today")
@@ -98,6 +100,7 @@ export default function BillingPage() {
   }, []);
 
   const handleUpgrade = async (planId: string) => {
+    setError("");
     if (!session?.user) {
       window.location.href = "/login?callbackUrl=/billing";
       return;
@@ -113,24 +116,27 @@ export default function BillingPage() {
       if (data.url) {
         window.location.href = data.url;
       } else {
-        alert("Failed to start checkout");
+        setError(data.error || "Failed to start checkout. Please try again.");
         setCheckoutLoading(false);
       }
     } catch {
-      alert("Failed to start checkout");
+      setError("Failed to start checkout. Please try again.");
       setCheckoutLoading(false);
     }
   };
 
   const handleManageSubscription = async () => {
+    setError("");
     try {
       const res = await fetch("/api/stripe/portal", { method: "POST" });
       const data = await res.json();
       if (data.url) {
         window.location.href = data.url;
+      } else {
+        setError(data.error || "Failed to open billing portal.");
       }
     } catch {
-      alert("Failed to open billing portal");
+      setError("Failed to open billing portal. Please try again.");
     }
   };
 
@@ -157,6 +163,19 @@ export default function BillingPage() {
           <Suspense>
             <CheckoutBanners />
           </Suspense>
+
+          {error && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-6 p-4 rounded-xl bg-error/10 border border-error/20 text-error"
+            >
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined">error</span>
+                <span>{error}</span>
+              </div>
+            </motion.div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
             {/* Main Column */}

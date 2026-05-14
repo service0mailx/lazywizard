@@ -1,65 +1,29 @@
 # Session Log
 
-## 2026-05-11
+## 2026-05-14
 
-- Added `planExpiresAt` and `customLimit` fields to `User` model in `prisma/schema.prisma`.
-- Manually applied migration SQL to SQLite database (`prisma/prod.db`) because `npx prisma migrate dev` fails on Android with schema engine JSON parse error.
-- Ran `npx prisma generate` successfully.
-- Committed changes with message: `feat(admin): add planExpiresAt and customLimit to User model`.
+- Full project analysis and diagnosis completed.
+- User approved full implementation plan with decisions:
+  1. PostgreSQL self-hosted (migrate from SQLite)
+  2. Add circuit breaker for Starnest API
+  3. Per-user server-side activity tracking
+  4. Keep light mode, improve it properly
+  5. Full plan implementation
+- Backup created: `chat-web-backup-20260515-002609.tar.gz`
+- Tasks created for all 6 phases.
+- Starting Phase 1: Critical Fixes.
 
-## 2026-05-11 (Task 5)
+## 2026-05-12
 
-- Read `app/api/admin/users/route.ts` and `app/api/admin/users/[id]/route.ts`.
-- Added `planExpiresAt: true` and `customLimit: true` to the GET select in `app/api/admin/users/route.ts`.
-- Updated PATCH handler in `app/api/admin/users/[id]/route.ts` to destructure `planExpiresAt` and `customLimit`.
-- Updated `prisma.user.update` data object to conditionally persist `planExpiresAt` (as Date or null) and `customLimit` (as parsed int or null).
-- Self-reviewed changes via `git diff`.
-- Committed with message: `feat(admin): expose planExpiresAt and customLimit in user management APIs`.
-
-## 2026-05-11 (Task 6)
-
-- Read `app/admin/page.tsx` and confirmed current structure.
-- Updated `UserRow` interface to include `planExpiresAt` and `customLimit`.
-- Added `expiryEdits` and `limitEdits` state hooks for inline editing.
-- Added `planStatusLabel` helper function to compute badge text/classes.
-- Added `Expires` and `Limit` table headers.
-- Added inline date input for `planExpiresAt` and number input for `customLimit` in each user row with PATCH on blur.
-- Replaced "Active" status badge with dynamic plan status badge (Expired, custom limit, or plan name).
-- Updated empty state `colSpan` from 6 to 8.
-- Self-reviewed changes via `git diff`.
-- Committed with message: `feat(admin): add plan expiry and custom limit controls to user table`.
-
-## 2026-05-11 (Task 7: Build and Deploy)
-
-- Verified all 7 commits are present locally (`0f21821` through `051916f`).
-- Local build: `npx next build --webpack` succeeded with 37 routes (17 static + 20 dynamic).
-- Pushed `main` to GitHub (`051916f..0f21821`).
-- Deployed to VPS (`root@38.91.104.191`):
-  - Backed up `prisma/prod.db`.
-  - Pulled latest `main` (fast-forward from `051916f` to `0f21821`).
-  - Applied DB migration: `ALTER TABLE User ADD COLUMN planExpiresAt DATETIME;` and `customLimit INTEGER;`.
-  - `npm install` and `npm run build` succeeded with 37 routes.
-  - Restored static symlink and restarted PM2 (`aivault`).
-- Audit:
-  - `GET /api/config` returns `{}` as expected (no config set yet).
-  - `GET /api/admin/users?q=` returns `{"error":"Forbidden"}` with 403, confirming auth guard is active.
-  - Verified `app/api/admin/users/route.ts` includes `planExpiresAt` and `customLimit` in the Prisma select.
-  - Verified VPS DB schema includes both new columns via `PRAGMA table_info(User)`.
-
-## 2026-05-11 (Incident Response)
-
-- User reported: admin page empty, dashboard rolling, unlimited icon missing.
-- **Diagnosis**: DB restore changed admin password hash. Login failing → session null → APIs returning 401.
-- **Fix 1**: Reset admin password to `TempPass123!` via Prisma script on VPS.
-- **Fix 2**: `/api/usage/today` was not passing `isAdmin` to `checkUsage` → admin saw free tier limits. Fixed in `app/api/usage/today/route.ts`.
-- **Fix 3**: Dashboard now shows `all_inclusive` icon for admin/lifetime plans. Handles JSON `null` from `Infinity` serialization.
-- **Critical incident during deploy**: `git stash -u` in deploy script stashed `prisma/prod.db` (untracked), build ran without DB, `git stash pop` failed because empty DB was recreated. Lost production data temporarily.
-  - **Recovery**: Removed empty `prisma/prod.db`, ran `git stash pop stash@{0}` to restore real DB.
-  - **Lesson**: Never use `git stash -u` in deploy scripts on this repo.
-- **PM2 env issue**: `pm2 restart` without `--update-env` lost `.env` vars (AUTH_SECRET missing → `error=Configuration`).
-  - **Fix**: Export `.env` vars in shell before `pm2 restart aivault --update-env`.
-- Committed and deployed all fixes. Final commit `6325622` on VPS.
-- Tested login, session, usage API, admin users API — all green.
+- Read backup `app/admin/page.tsx.bak-2026-05-12` and existing components `StatsCard.tsx`, `UserChart.tsx`.
+- Replaced `app/admin/page.tsx` with comprehensive dashboard.
+- Preserved all existing user management logic: search, plan dropdown, expiry date input, custom limit input, status badges, suspend/activate, password reset inline form, delete.
+- Added stats row with 4 `StatsCard` components fetching `/api/admin/stats`.
+- Added `UserChart` section for signups and plan distribution.
+- Added bulk actions: select-all checkbox, per-row checkboxes, bulk suspend and bulk delete buttons.
+- Added Site Config section with logo style selector and site name input, moved from /user page.
+- Updated table `colSpan` from 8 to 9 for checkbox column.
+- Committed: `f3d19d3` feat(admin): rewrite admin dashboard with stats and charts.
 
 ## 2026-05-12 (Task 1: Add Prisma Models for StripeCustomer and Invoice)
 

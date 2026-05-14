@@ -81,8 +81,8 @@ export async function POST(request: NextRequest) {
     const fileStream = createReadStream(downloadedFile);
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
-        fileStream.on("data", (chunk: Buffer) => {
-          controller.enqueue(new Uint8Array(chunk));
+        fileStream.on("data", (chunk) => {
+          controller.enqueue(new Uint8Array(chunk as Buffer));
         });
         fileStream.on("end", () => {
           controller.close();
