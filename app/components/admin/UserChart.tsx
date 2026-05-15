@@ -117,8 +117,8 @@ export function UserChart() {
                     color: "#e0e0e0",
                     fontSize: "12px",
                   }}
-                  formatter={((value: any) => [`${value} users`, "Signups"]) as any}
-                  labelFormatter={((label: any) => `Date: ${label}`) as any}
+                  formatter={(value) => [`${value} users`, "Signups"]}
+                  labelFormatter={(label) => `Date: ${label}`}
                 />
                 <Area
                   type="monotone"
@@ -179,10 +179,10 @@ export function UserChart() {
                       color: "#e0e0e0",
                       fontSize: "12px",
                     }}
-                    formatter={((value: any, name: any) => [
-                      `${value} (${((value / totalUsers) * 100).toFixed(1)}%)`,
+                    formatter={(value, name) => [
+                      `${value} (${(((value as number) / totalUsers) * 100).toFixed(1)}%)`,
                       name,
-                    ]) as any}
+                    ]}
                   />
                 </PieChart>
               </ResponsiveContainer>

@@ -99,18 +99,20 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
 
   return (
     <div className="min-h-screen flex bg-background">
-      {/* Mobile hamburger — stitch design: rounded-lg, surface-container-high */}
-      <button
-        className="fixed top-4 left-4 z-[60] lg:hidden p-2 rounded-lg bg-surface-container-high/80 backdrop-blur-lg border border-white/10 text-primary hover:bg-surface transition-colors active:scale-95 duration-200"
-        onClick={() => setIsOpen(!isOpen)}
-        aria-label="Toggle menu"
-      >
-        {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-      </button>
+      {/* Mobile hamburger — authenticated users only */}
+      {isAuthenticated && (
+        <button
+          className="fixed top-4 left-4 z-[60] lg:hidden w-10 h-10 flex items-center justify-center rounded-lg bg-surface-container/50 backdrop-blur-lg border border-outline-variant/30 text-on-surface hover:bg-surface-container transition-colors active:scale-95 duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40"
+          onClick={() => setIsOpen(!isOpen)}
+          aria-label="Toggle menu"
+        >
+          {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      )}
 
       {/* Mobile overlay */}
       <AnimatePresence>
-        {isOpen && (
+        {isOpen && isAuthenticated && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -122,8 +124,8 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
         )}
       </AnimatePresence>
 
-      {/* Sidebar — stitch design: w-64, surface-container/60, border-white/10 */}
-      <motion.aside
+      {/* Sidebar — authenticated users only */}
+      {isAuthenticated && <motion.aside
         initial={false}
         animate={{
           x: isMobile ? (isOpen ? 0 : -256) : 0,
@@ -134,12 +136,12 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
         } bg-surface-container/60 backdrop-blur-xl border-r border-white/10 shadow-xl`}
       >
         <div className="flex items-center gap-3 p-6">
-          <Link href="/" className="cursor-pointer" aria-label="Go to dashboard">
+          <Link href="/" className="flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40 rounded-lg" aria-label="Go to home">
             <Logo className="w-8 h-8" />
+            <span className="font-[family-name:var(--font-space-grotesk)] text-2xl font-bold text-primary tracking-tight">
+              {siteName}
+            </span>
           </Link>
-          <span className="font-[family-name:var(--font-space-grotesk)] text-2xl font-bold text-primary tracking-tight">
-            {siteName}
-          </span>
         </div>
 
         <div className="mb-6 px-6">
@@ -267,20 +269,20 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
             </button>
           )}
         </div>
-      </motion.aside>
+      </motion.aside>}
 
-      {/* Main content area */}
-      <div className="flex-1 flex flex-col min-w-0 lg:ml-64 relative overflow-hidden">
+      {/* Main content area — no sidebar margin for guests */}
+      <div className={`flex-1 flex flex-col min-w-0 relative overflow-hidden ${isAuthenticated ? "lg:ml-64" : ""}`}>
         {/* Ambient glow orbs */}
         <div className="absolute w-[600px] h-[600px] bg-[radial-gradient(circle,rgba(110,56,255,0.10)_0%,transparent_70%)] rounded-full -top-[200px] -left-[200px] pointer-events-none z-0" />
         <div className="absolute w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(66,133,244,0.07)_0%,transparent_70%)] rounded-full top-[20%] -right-[200px] pointer-events-none z-0" />
         <div className="absolute w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(110,56,255,0.07)_0%,transparent_70%)] rounded-full -bottom-[200px] left-[10%] pointer-events-none z-0" />
 
         {/* Top header — stitch design: h-[72px], px-6 py-4, surface/80 */}
-        <header className="fixed top-0 left-0 w-full z-30 flex items-center justify-between px-4 lg:px-6 py-3 lg:py-4 bg-surface/80 backdrop-blur-lg border-b border-white/[0.06] h-[60px] lg:h-[72px] lg:pl-64">
-          {/* Left — unchanged */}
-          <div className="flex items-center gap-3 ml-12 lg:ml-0">
-            <Link href="/" className="flex items-center gap-2 lg:hidden cursor-pointer" aria-label="Go to dashboard">
+        <header className={`fixed top-0 left-0 w-full z-30 flex items-center justify-between px-4 lg:px-6 py-3 lg:py-4 bg-surface/80 backdrop-blur-lg border-b border-outline-variant/20 h-[60px] lg:h-[72px] ${isAuthenticated ? "lg:pl-64" : ""}`}>
+          {/* Left — page title or logo */}
+          <div className={`flex items-center gap-3 min-w-0 ${isAuthenticated ? "ml-12 lg:ml-0" : ""}`}>
+            <Link href="/" className={`flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40 rounded-md ${isAuthenticated ? "lg:hidden" : ""}`} aria-label="Go to home">
               <Logo className="w-6 h-6" />
               <span className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold tracking-tight text-primary">
                 {siteName}

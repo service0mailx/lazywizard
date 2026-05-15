@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { Layout } from "../components/Layout";
 import { useActivityStore, formatTimeAgo, activityIconMap } from "../hooks/useActivityStore";
-import { ACTIVITY_ROUTE_MAP, ROUTES } from "@/lib/routes";
 
 type ActivityType = "chat" | "image" | "transcript" | "upload" | "search" | "download" | "spotify";
 
@@ -21,23 +20,19 @@ const filters: { label: string; value: ActivityType | "all" }[] = [
 ];
 
 const routeMap: Record<ActivityType, string> = {
-  chat: ROUTES.chat,
-  image: ROUTES.image,
-  transcript: ROUTES.transcript,
-  download: ROUTES.downloader,
-  spotify: ROUTES.spotify,
-  search: ROUTES.chat,
-  upload: ROUTES.chat,
+  chat: "/chat",
+  image: "/image",
+  transcript: "/transcript",
+  download: "/downloader",
+  spotify: "/spotify",
+  search: "/chat",
+  upload: "/chat",
 };
 
 export default function HistoryPage() {
-  const { activities, clearActivities, syncActivities } = useActivityStore();
+  const { activities, clearActivities } = useActivityStore();
   const [filter, setFilter] = useState<ActivityType | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
-
-  useEffect(() => {
-    syncActivities();
-  }, [syncActivities]);
 
   const filtered = activities
     .filter((a) => (filter === "all" || a.type === filter))

@@ -8,7 +8,6 @@ import { Layout } from "../components/Layout";
 import { UsageRing } from "../components/billing/UsageRing";
 import { PlanCard } from "../components/billing/PlanCard";
 import { PaymentHistory } from "../components/billing/PaymentHistory";
-import { BILLING_PLANS } from "@/lib/plans";
 
 interface UsageData {
   total: number;
@@ -17,6 +16,34 @@ interface UsageData {
   remaining: number;
   tier: string;
 }
+
+const plans = [
+  {
+    id: "free",
+    name: "Free",
+    price: "$0",
+    period: "forever",
+    description: "Perfect for casual users exploring AI tools.",
+    features: ["5 uses per day", "Basic models", "Standard speed", "Community support"],
+  },
+  {
+    id: "pro",
+    name: "Pro",
+    price: "$9.99",
+    period: "/month",
+    description: "Unlock higher limits and premium features.",
+    features: ["50 uses per day", "All models including GPT-4o", "Priority speed", "Email support"],
+    highlight: true,
+  },
+  {
+    id: "lifetime",
+    name: "Lifetime",
+    price: "$99",
+    period: "one-time",
+    description: "Pay once, use forever. Best value.",
+    features: ["Unlimited uses", "All current & future models", "Fastest speed", "Priority support", "Early access"],
+  },
+];
 
 function CheckoutBanners() {
   const searchParams = useSearchParams();
@@ -60,8 +87,6 @@ export default function BillingPage() {
   const { data: session } = useSession();
   const [usage, setUsage] = useState<UsageData | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
 
   useEffect(() => {
     fetch("/api/usage/today")
@@ -73,7 +98,6 @@ export default function BillingPage() {
   }, []);
 
   const handleUpgrade = async (planId: string) => {
-    setError("");
     if (!session?.user) {
       window.location.href = "/login?callbackUrl=/billing";
       return;
@@ -89,27 +113,24 @@ export default function BillingPage() {
       if (data.url) {
         window.location.href = data.url;
       } else {
-        setError(data.error || "Failed to start checkout. Please try again.");
+        alert("Failed to start checkout");
         setCheckoutLoading(false);
       }
     } catch {
-      setError("Failed to start checkout. Please try again.");
+      alert("Failed to start checkout");
       setCheckoutLoading(false);
     }
   };
 
   const handleManageSubscription = async () => {
-    setError("");
     try {
       const res = await fetch("/api/stripe/portal", { method: "POST" });
       const data = await res.json();
       if (data.url) {
         window.location.href = data.url;
-      } else {
-        setError(data.error || "Failed to open billing portal.");
       }
     } catch {
-      setError("Failed to open billing portal. Please try again.");
+      alert("Failed to open billing portal");
     }
   };
 
@@ -136,19 +157,6 @@ export default function BillingPage() {
           <Suspense>
             <CheckoutBanners />
           </Suspense>
-
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mb-6 p-4 rounded-xl bg-error/10 border border-error/20 text-error"
-            >
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined">error</span>
-                <span>{error}</span>
-              </div>
-            </motion.div>
-          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
             {/* Main Column */}
@@ -233,7 +241,7 @@ export default function BillingPage() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {BILLING_PLANS.map((plan, index) => (
+                  {plans.map((plan, index) => (
                     <PlanCard
                       key={plan.id}
                       plan={plan}
@@ -269,7 +277,7 @@ export default function BillingPage() {
                   <div>
                     <p className="font-semibold text-on-surface text-lg capitalize">{currentPlanId}</p>
                     <p className="text-sm text-on-surface-variant">
-                      {BILLING_PLANS.find((p) => p.id === currentPlanId)?.price} {BILLING_PLANS.find((p) => p.id === currentPlanId)?.period}
+                      {plans.find((p) => p.id === currentPlanId)?.price} {plans.find((p) => p.id === currentPlanId)?.period}
                     </p>
                   </div>
                 </div>

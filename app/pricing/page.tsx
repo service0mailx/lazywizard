@@ -3,12 +3,53 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
-import { PRICING_PLANS, type PlanDisplay } from "@/lib/plans";
 
-const defaultPlans: PlanDisplay[] = PRICING_PLANS;
+interface PlanConfig {
+  name: string;
+  price: string;
+  period: string;
+  description: string;
+  features: string[];
+  cta: string;
+  href: string;
+  highlighted: boolean;
+}
+
+const defaultPlans: PlanConfig[] = [
+  {
+    name: "Free",
+    price: "$0",
+    period: "forever",
+    description: "Perfect for trying out the tools",
+    features: ["5 uses per day", "All tools included", "Basic support", "No credit card required"],
+    cta: "Get Started",
+    href: "/signup",
+    highlighted: false,
+  },
+  {
+    name: "Pro",
+    price: "$9",
+    period: "/month",
+    description: "For power users who need more",
+    features: ["50 uses per day", "All tools included", "Priority support", "Early access to new tools"],
+    cta: "Upgrade to Pro",
+    href: "/signup?plan=pro",
+    highlighted: true,
+  },
+  {
+    name: "Lifetime",
+    price: "$49",
+    period: "one-time",
+    description: "Permanent unlimited access",
+    features: ["Unlimited uses", "All tools included", "Priority support", "Lifetime updates"],
+    cta: "Get Lifetime",
+    href: "/signup?plan=lifetime",
+    highlighted: false,
+  },
+];
 
 export default function PricingPage() {
-  const [plans, setPlans] = useState<PlanDisplay[]>(defaultPlans);
+  const [plans, setPlans] = useState<PlanConfig[]>(defaultPlans);
 
   useEffect(() => {
     fetch("/api/config")

@@ -75,18 +75,16 @@ export const useActivityStore = create<ActivityStore>()(
               timestamp: new Date(a.createdAt).getTime(),
             }));
 
-            set((state) => {
-              // Merge server + local, dedupe by id, sort by timestamp desc
-              const map = new Map<string, Activity>();
-              serverActivities.forEach((a) => map.set(a.id, a));
-              state.activities.forEach((a) => {
-                if (!map.has(a.id)) map.set(a.id, a);
-              });
-              const merged = Array.from(map.values())
+            // Server already filters by userId (auth) or guestSessionId — always trust it.
+            // This ensures different users on the same device see only their own history.
+            set({
+              activities: serverActivities
                 .sort((a, b) => b.timestamp - a.timestamp)
-                .slice(0, MAX_ACTIVITIES);
-              return { activities: merged, loading: false };
+                .slice(0, MAX_ACTIVITIES),
+              loading: false,
             });
+          } else {
+            set({ loading: false });
           }
         } catch (e) {
           set({ error: "Failed to sync activities", loading: false });

@@ -60,6 +60,12 @@
   --tertiary-fixed-dim: #fbcfe8;
   --on-tertiary-fixed: #831843;
   --on-tertiary-fixed-variant: #be185d;
+  --brand-grad-from: #7c3aed;
+  --brand-grad-to: #2563eb;
+  --success: #16a34a;
+  --on-success: #ffffff;
+  --warning: #d97706;
+  --on-warning: #ffffff;
 }
 
 /* Dark mode (Synthetic Edge) — Premium contrast & depth */
@@ -121,6 +127,12 @@
   --tertiary-fixed-dim: #ff9ec7;
   --on-tertiary-fixed: #2e001d;
   --on-tertiary-fixed-variant: #700d4a;
+  --brand-grad-from: #9f5bff;
+  --brand-grad-to: #5882ff;
+  --success: #4ade80;
+  --on-success: #052e16;
+  --warning: #fbbf24;
+  --on-warning: #1c1003;
 }
 
 @theme inline {
@@ -216,6 +228,20 @@ html:not(.dark) .glass-panel {
   background: rgba(255, 255, 255, 0.72);
   border: 1px solid rgba(0, 0, 0, 0.07);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
+}
+
+/* Brand gradient utilities */
+.text-brand-gradient {
+  background: linear-gradient(135deg, var(--brand-grad-from), var(--brand-grad-to));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.bg-brand-gradient {
+  background: linear-gradient(135deg, var(--brand-grad-from), var(--brand-grad-to));
+}
+.border-brand-gradient {
+  border-image: linear-gradient(135deg, var(--brand-grad-from), var(--brand-grad-to)) 1;
 }
 
 .glow-hover {
@@ -318,6 +344,51 @@ html:not(.dark) .glass-panel {
 .prose strong {
   color: var(--on-surface);
 }
+
+/* Light mode: ensure input caret and placeholder visibility */
+html:not(.dark) input,
+html:not(.dark) textarea {
+  color: var(--on-surface);
+  caret-color: var(--on-surface);
+}
+
+html:not(.dark) input::placeholder,
+html:not(.dark) textarea::placeholder {
+  color: var(--outline-variant);
+  opacity: 0.8;
+}
+
+/* Light mode: convert subtle white borders to dark equivalents for visibility */
+html:not(.dark) [class*="border-white\\/\\[0\\.04\\]"] { border-color: rgba(0,0,0,0.06) !important; }
+html:not(.dark) [class*="border-white\\/\\[0\\.05\\]"] { border-color: rgba(0,0,0,0.07) !important; }
+html:not(.dark) [class*="border-white\\/\\[0\\.06\\]"] { border-color: rgba(0,0,0,0.08) !important; }
+html:not(.dark) [class*="border-white\\/\\[0\\.08\\]"] { border-color: rgba(0,0,0,0.1) !important; }
+html:not(.dark) [class*="border-white\\/10"] { border-color: rgba(0,0,0,0.1) !important; }
+html:not(.dark) [class*="border-white\\/15"] { border-color: rgba(0,0,0,0.15) !important; }
+html:not(.dark) [class*="border-white\\/20"] { border-color: rgba(0,0,0,0.15) !important; }
+
+/* Light mode: convert subtle white backgrounds to dark equivalents */
+html:not(.dark) [class*="bg-white\\/\\[0\\.03\\]"] { background-color: rgba(0,0,0,0.03) !important; }
+html:not(.dark) [class*="bg-white\\/\\[0\\.04\\]"] { background-color: rgba(0,0,0,0.04) !important; }
+html:not(.dark) [class*="bg-white\\/5"] { background-color: rgba(0,0,0,0.04) !important; }
+html:not(.dark) [class*="bg-white\\/10"] { background-color: rgba(0,0,0,0.06) !important; }
+html:not(.dark) [class*="bg-white\\/20"] { background-color: rgba(0,0,0,0.08) !important; }
+
+/* Light mode: hover background conversions */
+html:not(.dark) [class*="hover\\:bg-white\\/\\[0\\.03\\]"]:hover { background-color: rgba(0,0,0,0.05) !important; }
+html:not(.dark) [class*="hover\\:bg-white\\/\\[0\\.04\\]"]:hover { background-color: rgba(0,0,0,0.06) !important; }
+html:not(.dark) [class*="hover\\:bg-white\\/5"]:hover { background-color: rgba(0,0,0,0.06) !important; }
+html:not(.dark) [class*="hover\\:bg-white\\/10"]:hover { background-color: rgba(0,0,0,0.08) !important; }
+
+/* Light mode: hardcoded dark background overrides */
+html:not(.dark) .bg-\[\#111827\]\/90 { background-color: rgba(226,232,240,0.9) !important; }
+html:not(.dark) .bg-\[\#0b0f19\] { background-color: var(--background) !important; }
+html:not(.dark) .bg-\[\#0b0f19\]\/80 { background-color: rgba(248,250,252,0.8) !important; }
+
+/* Light mode: hardcoded gray text should switch to theme-aware */
+html:not(.dark) .text-gray-300 { color: var(--on-surface-variant) !important; }
+html:not(.dark) .text-gray-400 { color: var(--on-surface-variant) !important; }
+html:not(.dark) .text-gray-500 { color: var(--outline) !important; }
 
 /* Animations */
 @keyframes pulse-glow {
