@@ -1,5 +1,29 @@
 # Session Log
 
+## 2026-05-15 (Login "configuration" error + CSS slowness fix)
+
+- **User reports**: (1) Login shows "configuration" error, (2) 3 free users test not working, (3) CSS shows "loading" before site loads — slower than before.
+- **Diagnosis 1 — Login "configuration" error**:
+  - PM2 env var `DATABASE_URL` was `file:/var/www/chat-web/prisma/prod.db` (old SQLite URL), overriding the `.env` file.
+  - Prisma with `provider = "postgresql"` rejected the `file:` protocol → every DB query threw `PrismaClientInitializationError`.
+  - NextAuth couldn't initialize its Prisma adapter → generic "configuration" error shown to users on login.
+  - **Fix**: `export $(grep -v "^#" .env | xargs) && pm2 restart aivault --update-env` — verified `DATABASE_URL` is now `postgresql://...`.
+  - Config API now returns 200. Login should work.
+- **Diagnosis 2 — "3 free users test not working"**:
+  - Tested chat API with `x-guest-session-id` header: requests 1-3 returned 200, request 4 returned 429.
+  - Guest limit (3/day) IS enforced correctly on the API.
+  - The symptom was caused by the broken DB connection — users couldn't log in or use any tool because all Prisma queries failed.
+  - Now that DB is fixed, both guest (3/day) and free (5/day) tiers work.
+- **Diagnosis 3 — CSS "loading" / slowness**:
+  - CSS files were 404-ing because `output: "standalone"` + nginx proxying everything to Node.js (no static bypass).
+  - Even after adding the nginx static block (2026-05-15 earlier), CSS was uncompressed: 178KB raw, no `Content-Encoding: gzip`.
+  - nginx `gzip_types` was commented out — only `text/html` was compressed by default.
+  - Google Fonts `Material Symbols` CSS is render-blocking (`rel="stylesheet"`), adding external latency.
+  - **Fix 1**: Added `location /_next/static/` to nginx (already done earlier today, but worth noting).
+  - **Fix 2**: Added gzip config to nginx server block: `gzip on; gzip_vary on; gzip_proxied any; gzip_comp_level 6; gzip_types text/plain text/css application/json application/javascript ...`
+  - CSS compressed: `98e7b98028e65344.css` 178KB → 22KB (87% reduction). JS chunks also compressed.
+  - Google Fonts render-blocking remains a potential issue for users on slow/intermittent connections.
+
 ## 2026-05-14
 
 - Full project analysis and diagnosis completed.
@@ -12,6 +36,104 @@
 - Backup created: `chat-web-backup-20260515-002609.tar.gz`
 - Tasks created for all 6 phases.
 - Starting Phase 1: Critical Fixes.
+
+## 2026-05-14 (Phase 1 & 2)
+
+- Phase 1 completed:
+  - Replaced alert() in billing and admin pages with inline motion error banners.
+  - Deleted unused `app/components/Sidebar.tsx`.
+  - Added light mode CSS overrides in `app/globals.css` for hardcoded dark backgrounds, white borders, and gray text.
+  - Fixed upload/search API error handling to return structured JSON.
+  - Removed `ignoreBuildErrors: true` from `next.config.ts`.
+  - Fixed TypeScript errors: Stripe API version, Recharts formatter casts, downloader stream chunk typing, resetToken query.
+- Phase 2 completed:
+  - Added `Activity` model to `prisma/schema.prisma`.
+  - Created `app/api/activity/route.ts` with GET/POST handlers.
+  - Added `trackActivity` helper to `lib/usage.ts`.
+  - Rewrote `app/hooks/useActivityStore.ts` to POST to `/api/activity` and sync server data.
+  - Added `syncActivities` calls to `app/dashboard/page.tsx` and `app/history/page.tsx`.
+  - Fixed Prisma db push failure on Android by using `sqlite3` CLI directly.
+  - Type-check passed.
+
+## 2026-05-14 (Phase 3)
+
+- Fixed hardcoded `bg-[#111827]/90` in transcript, spotify, and image pages → `bg-surface-container-highest/90`.
+- Replaced `text-gray-400` and `text-gray-500` with `text-on-surface-variant` / `text-outline-variant` in tool page inputs.
+- Replaced `bg-gray-500` status dots with `bg-surface-variant`.
+- Added `focus-visible:ring-2 focus-visible:ring-primary/40` to all tool page inputs for accessibility.
+- Downloader page already used correct theme tokens; only added focus ring.
+- Type-check passed with no errors.
+
+## 2026-05-14 (Phase 4)
+
+- Created `lib/starnest.ts` shared API client:
+  - `generateSignature()` with configurable `STARNEST_KID` env var.
+  - `getStarnestHeaders()` for common headers.
+  - `fetchWithTimeout()` using Node `https.request` with SSL validation (removed `rejectUnauthorized: false`).
+  - Per-host circuit breaker: 3 failures opens circuit, 30s cooldown before half-open.
+  - `starnestFetch()` with `fallback` and `retryInternal` options.
+- Migrated all Starnest routes to shared client:
+  - `app/api/chat/route.ts` — fallback + retry on INTERNAL_EXCEPTION.
+  - `app/api/image/route.ts` — fallback enabled.
+  - `app/api/search/route.ts` — simplified with `starnestFetch(..., fallback: true)`.
+  - `app/api/upload/route.ts` — manual retry then fallback.
+  - `app/api/transcript/route.ts` — fallback enabled.
+- Deleted `app/api/_utils.ts` (removed insecure `fetchNoVerify`).
+- Rotated `NEXTAUTH_SECRET` to secure random base64 value in `.env`.
+- Added `STARNEST_KID` env var to `.env`.
+- Created `lib/logger.ts` with structured JSON logging (timestamp, level, service, meta).
+- Replaced `console.error` with `logger.error` in search, upload, transcript, and activity API routes.
+- Type-check passed with no errors.
+
+## 2026-05-14 (Phase 5)
+
+- Created `lib/routes.ts` with centralized `ROUTES`, `TOOL_ROUTES`, and `ACTIVITY_ROUTE_MAP`.
+- Created `lib/plans.ts` with `PLAN_LIMITS`, `BILLING_PLANS`, `PRICING_PLANS`, and helper functions.
+- Updated `lib/usage.ts` to import `PLAN_LIMITS` from `lib/plans` instead of duplicating.
+- Updated `app/billing/page.tsx` and `app/pricing/page.tsx` to use shared plan configs.
+- Updated `app/history/page.tsx` to use `ACTIVITY_ROUTE_MAP` and `ROUTES` from `lib/routes`.
+- Created `app/components/PageHeader.tsx` with 8 predefined color variants and gradient icon styling.
+- Created `app/components/ErrorBanner.tsx` with conditional rendering (returns null if no message).
+- Refactored transcript, spotify, image, and downloader pages to use `PageHeader` and `ErrorBanner`.
+- Type-check passed with no errors.
+
+## 2026-05-14 (Phase 6)
+
+- Updated `prisma/schema.prisma` datasource provider from `sqlite` to `postgresql`.
+- Installed `pg` (PostgreSQL driver) and `better-sqlite3` (for data migration).
+- Updated `.env` with placeholder PostgreSQL connection string; kept SQLite URL commented.
+- Created `scripts/migrate-to-postgres.sh` to install/configure PostgreSQL on the VPS.
+- Created `scripts/migrate-data.ts` to transfer existing SQLite data to PostgreSQL.
+- Created `types/better-sqlite3.d.ts` for TypeScript support.
+- Regenerated Prisma Client for PostgreSQL successfully.
+- Type-check passed with no errors.
+
+## 2026-05-15 (CSS Not Loading — Post-Deploy Fix)
+
+- **Diagnosis**: `output: "standalone"` in `next.config.ts` caused Next.js to build a minimal server at `.next/standalone/server.js`. Static assets (CSS, JS, media) remained in `.next/static/` and were not copied into the standalone directory. PM2 ran the standalone server, which returned 404 for all `/_next/static/*` requests. nginx proxied everything to port 3000 with no static file bypass.
+- **Fix applied on VPS**:
+  1. Added nginx `location /_next/static/` block to serve files directly from `/var/www/chat-web/.next/static/` with 1-year cache headers.
+  2. Fixed directory permission `drwx------` on `/var/www/chat-web` (owner was uid 10353) — added `o+x` so nginx worker (`www-data`) could traverse into the directory.
+- **Verification**: CSS (`200`), JS chunks (`200`), media files (`200`), homepage (`200`).
+- **No code changes needed** — purely a VPS nginx/permissions fix.
+
+## 2026-05-14 (Deployment)
+
+- Committed all 6 phases: `4b17ca7` refactor: 6-phase overhaul
+- Pushed to remote: `origin/main` updated
+- **VPS deployment**:
+  - Installed PostgreSQL 14 on VPS (38.91.104.191)
+  - Created `aivault` database and user
+  - Configured `pg_hba.conf` for md5 local auth
+  - Updated VPS `.env` with PostgreSQL connection string
+  - Pulled latest code from origin/main
+  - Installed new npm dependencies (`pg`, `better-sqlite3`)
+  - Ran `npx prisma db push --accept-data-loss` — schema synced successfully
+  - Ran `npx tsx scripts/migrate-data.ts` — migrated 5 users, 3 site configs, 118 usage logs
+  - Built with `npx next build --webpack`
+  - Restarted PM2 process `aivault` with `--update-env`
+  - Health check passed: `/pricing` returns HTTP 200
+- **Note**: SQLite DB `prisma/prod.db` remains on VPS as backup but is no longer used by the app.
 
 ## 2026-05-12
 
