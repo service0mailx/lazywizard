@@ -8,6 +8,7 @@ import { Layout } from "../components/Layout";
 import { UsageRing } from "../components/billing/UsageRing";
 import { PlanCard } from "../components/billing/PlanCard";
 import { PaymentHistory } from "../components/billing/PaymentHistory";
+import { BILLING_PLANS } from "@/lib/plans";
 
 interface UsageData {
   total: number;
@@ -16,34 +17,6 @@ interface UsageData {
   remaining: number;
   tier: string;
 }
-
-const plans = [
-  {
-    id: "free",
-    name: "Free",
-    price: "$0",
-    period: "forever",
-    description: "Perfect for casual users exploring AI tools.",
-    features: ["5 uses per day", "Basic models", "Standard speed", "Community support"],
-  },
-  {
-    id: "pro",
-    name: "Pro",
-    price: "$9.99",
-    period: "/month",
-    description: "Unlock higher limits and premium features.",
-    features: ["50 uses per day", "All models including GPT-4o", "Priority speed", "Email support"],
-    highlight: true,
-  },
-  {
-    id: "lifetime",
-    name: "Lifetime",
-    price: "$99",
-    period: "one-time",
-    description: "Pay once, use forever. Best value.",
-    features: ["Unlimited uses", "All current & future models", "Fastest speed", "Priority support", "Early access"],
-  },
-];
 
 function CheckoutBanners() {
   const searchParams = useSearchParams();
@@ -260,7 +233,7 @@ export default function BillingPage() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {plans.map((plan, index) => (
+                  {BILLING_PLANS.map((plan, index) => (
                     <PlanCard
                       key={plan.id}
                       plan={plan}
@@ -296,7 +269,7 @@ export default function BillingPage() {
                   <div>
                     <p className="font-semibold text-on-surface text-lg capitalize">{currentPlanId}</p>
                     <p className="text-sm text-on-surface-variant">
-                      {plans.find((p) => p.id === currentPlanId)?.price} {plans.find((p) => p.id === currentPlanId)?.period}
+                      {BILLING_PLANS.find((p) => p.id === currentPlanId)?.price} {BILLING_PLANS.find((p) => p.id === currentPlanId)?.period}
                     </p>
                   </div>
                 </div>

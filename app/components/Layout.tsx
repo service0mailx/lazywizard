@@ -365,17 +365,35 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
               )}
             </div>
 
-            {/* Mobile: person icon only below lg */}
-            <Link
-              href="/user"
-              className={`lg:hidden p-2 rounded-xl transition-all duration-200 ${
-                pathname === "/user"
-                  ? "text-primary bg-primary/10"
-                  : "text-on-surface-variant hover:bg-white/[0.04] hover:text-on-surface"
-              }`}
-            >
-              <span className="material-symbols-outlined text-[20px]">person</span>
-            </Link>
+            {/* Mobile: person icon + logout (auth) or Sign In (guest) */}
+            {isAuthenticated ? (
+              <div className="lg:hidden flex items-center gap-1">
+                <Link
+                  href="/user"
+                  className={`p-2 rounded-xl transition-all duration-200 ${
+                    pathname === "/user"
+                      ? "text-primary bg-primary/10"
+                      : "text-on-surface-variant hover:bg-white/[0.04] hover:text-on-surface"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[20px]">person</span>
+                </Link>
+                <button
+                  onClick={() => signOut({ callbackUrl: "/" })}
+                  className="p-2 rounded-xl text-on-surface-variant hover:bg-white/[0.04] hover:text-on-surface transition-all duration-200"
+                  aria-label="Log out"
+                >
+                  <span className="material-symbols-outlined text-[20px]">logout</span>
+                </button>
+              </div>
+            ) : (
+              <Link
+                href={`/login?callbackUrl=${pathname}`}
+                className="lg:hidden px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-sm font-semibold hover:bg-primary/20 transition-all"
+              >
+                Sign In
+              </Link>
+            )}
           </div>
         </header>
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logger } from "@/lib/logger";
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ activities });
   } catch (error) {
-    console.error("Activity GET error:", error);
+    logger.error("Activity GET error", { error });
     return NextResponse.json(
       { error: "Failed to fetch activities" },
       { status: 500 }
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ activity });
   } catch (error) {
-    console.error("Activity POST error:", error);
+    logger.error("Activity POST error", { error });
     return NextResponse.json(
       { error: "Failed to create activity" },
       { status: 500 }

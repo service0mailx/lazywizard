@@ -1,35 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchNoVerify } from "../_utils";
+import { starnestFetch, getStarnestHeaders } from "@/lib/starnest";
 import { auth } from "@/lib/auth";
 import { checkUsage, trackUsage } from "@/lib/usage";
+import { logger } from "@/lib/logger";
 
-function generateSignature(): string {
-  const kid = "36ccfe00-78fc-4cab-9c5b-5460b0c78513";
-  const epoch = Math.floor(Date.now() / 1000).toString();
-  const crypto = require("crypto");
-  const signatureValue = crypto
-    .createHash("sha256")
-    .update(`${kid}${epoch}90`)
-    .digest("hex");
-  return `Signature kid=${kid}&algorithm=sha256&timestamp=${epoch}&validity=90&userId=&value=${signatureValue}`;
-}
-
-async function doSearch(baseUrl: string, query: string) {
-  const headers: Record<string, string> = {
-    Authorization: generateSignature(),
-    "package-id": "starnest.aichat.aichatbot.assistant",
-    "device-id": "web-client-001",
-    isUserInAdMode: "false",
+async function doSearch(query: string) {
+  const headers = getStarnestHeaders({
     "Content-Type": "application/json",
     Accept: "application/json",
-  };
+  });
 
   const payload = { q: query };
 
-  const res = await fetchNoVerify(`${baseUrl}/api/search`, {
+  const res = await starnestFetch("/api/search", {
     method: "POST",
     headers,
     body: JSON.stringify(payload),
+    fallback: true,
   });
 
   const responseText = await res.text();
@@ -74,6 +61,7 @@ async function doSearch(baseUrl: string, query: string) {
 }
 
 export async function POST(request: NextRequest) {
+  let body: any;
   try {
     const session = await auth();
     const userId = session?.user?.id;
@@ -90,33 +78,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
+    body = await request.json();
     const { query } = body;
 
     if (!query) {
       return NextResponse.json({ error: "Query is required" }, { status: 400 });
     }
 
-    const primaryUrl = "https://api-aichat.starnestsolution.com";
-    const fallbackUrl = "https://api-akeyboard.starnestsolution.com";
-
-    const primary = await doSearch(primaryUrl, query);
-    if (primary.ok) {
+    const result = await doSearch(query);
+    if (result.ok) {
       await trackUsage({ userId, guestSessionId, guestIp, tool: "search", isAdmin });
-      return NextResponse.json(primary.data);
+      return NextResponse.json(result.data);
     }
 
-    // Fallback to secondary backend
-    const fallback = await doSearch(fallbackUrl, query);
-    if (fallback.ok) {
-      await trackUsage({ userId, guestSessionId, guestIp, tool: "search", isAdmin });
-      return NextResponse.json(fallback.data);
-    }
-
-    // Both failed — return primary error
-    return NextResponse.json(primary.data, { status: primary.status });
+    return NextResponse.json(result.data, { status: result.status });
   } catch (error: any) {
-    console.error("Search API error:", error);
+    logger.error("Search API error", { error, query: body?.query });
     return NextResponse.json(
       { error: error.message || "Failed to perform search" },
       { status: 500 }

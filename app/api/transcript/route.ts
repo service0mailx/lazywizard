@@ -1,18 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchNoVerify } from "../_utils";
+import { starnestFetch, getStarnestHeaders } from "@/lib/starnest";
 import { auth } from "@/lib/auth";
 import { checkUsage, trackUsage } from "@/lib/usage";
-
-function generateSignature(): string {
-  const kid = "36ccfe00-78fc-4cab-9c5b-5460b0c78513";
-  const epoch = Math.floor(Date.now() / 1000).toString();
-  const crypto = require("crypto");
-  const signatureValue = crypto
-    .createHash("sha256")
-    .update(`${kid}${epoch}90`)
-    .digest("hex");
-  return `Signature kid=${kid}&algorithm=sha256&timestamp=${epoch}&validity=90&userId=&value=${signatureValue}`;
-}
+import { logger } from "@/lib/logger";
 
 function formatTranscript(raw: any): string {
   if (typeof raw === "string") return raw;
@@ -54,21 +44,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "URL is required" }, { status: 400 });
     }
 
-    const headers: Record<string, string> = {
-      Authorization: generateSignature(),
-      "package-id": "starnest.aichat.aichatbot.assistant",
-      "device-id": "web-client-001",
-      isUserInAdMode: "false",
-      "Content-Type": "application/json",
-    };
+    const headers = getStarnestHeaders({ "Content-Type": "application/json" });
 
     const payload = { url };
-    const baseUrl = "https://api-aichat.starnestsolution.com";
 
-    const res = await fetchNoVerify(`${baseUrl}/api/youtube/transcript`, {
+    const res = await starnestFetch("/api/youtube/transcript", {
       method: "POST",
       headers,
       body: JSON.stringify(payload),
+      fallback: true,
     });
 
     const responseText = await res.text();
@@ -111,7 +95,7 @@ export async function POST(request: NextRequest) {
     await trackUsage({ userId, guestSessionId, guestIp, tool: "transcript", isAdmin });
     return NextResponse.json({ transcript, raw: data });
   } catch (error: any) {
-    console.error("Transcript API error:", error);
+    logger.error("Transcript API error", { error });
     return NextResponse.json(
       { error: error.message || "Failed to fetch transcript" },
       { status: 500 }

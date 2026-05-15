@@ -1,18 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchNoVerify } from "../_utils";
+import { starnestFetch, getStarnestHeaders } from "@/lib/starnest";
 import { auth } from "@/lib/auth";
 import { checkUsage, trackUsage } from "@/lib/usage";
-
-function generateSignature(): string {
-  const kid = "36ccfe00-78fc-4cab-9c5b-5460b0c78513";
-  const epoch = Math.floor(Date.now() / 1000).toString();
-  const crypto = require("crypto");
-  const signatureValue = crypto
-    .createHash("sha256")
-    .update(`${kid}${epoch}90`)
-    .digest("hex");
-  return `Signature kid=${kid}&algorithm=sha256&timestamp=${epoch}&validity=90&userId=&value=${signatureValue}`;
-}
+import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   try {
@@ -73,22 +63,16 @@ export async function POST(request: NextRequest) {
 
     const body = Buffer.concat([pre, buffer, post]);
 
-    const headers: Record<string, string> = {
-      Authorization: generateSignature(),
-      "package-id": "starnest.aichat.aichatbot.assistant",
-      "device-id": "web-client-001",
-      isUserInAdMode: "false",
+    const headers = getStarnestHeaders({
       "Content-Type": `multipart/form-data; boundary=${boundary}`,
-    };
+    });
 
-    const baseUrl = "https://api-aichat.starnestsolution.com";
-    const fallbackUrl = "https://api-akeyboard.starnestsolution.com";
-
-    async function tryUpload(url: string) {
-      const res = await fetchNoVerify(`${url}/api/files/upload`, {
+    async function tryUpload() {
+      const res = await starnestFetch("/api/files/upload", {
         method: "POST",
         headers,
         body,
+        fallback: false,
       });
       const responseText = await res.text();
       let data: any = {};
@@ -113,7 +97,7 @@ export async function POST(request: NextRequest) {
       return { ok: true, data };
     }
 
-    const primary = await tryUpload(baseUrl);
+    const primary = await tryUpload();
     if (primary.ok) {
       await trackUsage({ userId, guestSessionId, guestIp, tool: "upload", isAdmin });
       return NextResponse.json(primary.data);
@@ -123,22 +107,36 @@ export async function POST(request: NextRequest) {
     const isPrimaryInternal = primary.data.error?.includes("temporarily unavailable");
     if (isPrimaryInternal) {
       await new Promise((r) => setTimeout(r, 500));
-      const retry = await tryUpload(baseUrl);
+      const retry = await tryUpload();
       if (retry.ok) {
         await trackUsage({ userId, guestSessionId, guestIp, tool: "upload", isAdmin });
         return NextResponse.json(retry.data);
       }
     }
 
-    const fallback = await tryUpload(fallbackUrl);
+    // Fallback
+    const fallback = await starnestFetch("/api/files/upload", {
+      method: "POST",
+      headers,
+      body,
+      fallback: true,
+    });
+    const fallbackText = await fallback.text();
+    let fallbackData: any = {};
+    try {
+      fallbackData = JSON.parse(fallbackText);
+    } catch {
+      return NextResponse.json(primary.data, { status: primary.status });
+    }
+
     if (fallback.ok) {
       await trackUsage({ userId, guestSessionId, guestIp, tool: "upload", isAdmin });
-      return NextResponse.json(fallback.data);
+      return NextResponse.json(fallbackData);
     }
 
     return NextResponse.json(primary.data, { status: primary.status });
   } catch (error: any) {
-    console.error("Upload API error:", error);
+    logger.error("Upload API error", { error });
     return NextResponse.json(
       { error: error.message || "Failed to upload file" },
       { status: 500 }

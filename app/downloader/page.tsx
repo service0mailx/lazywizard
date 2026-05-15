@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
+import { PageHeader } from "../components/PageHeader";
+import { ErrorBanner } from "../components/ErrorBanner";
 import { useActivityStore } from "../hooks/useActivityStore";
 import { useGuestSession } from "../hooks/useGuestSession";
 import { useUsage } from "../hooks/useUsage";
@@ -81,23 +83,12 @@ export default function DownloaderPage() {
     <Layout title="Social Downloader">
       <div className="flex-1 overflow-auto p-4 md:p-6 relative">
         <div className="max-w-3xl mx-auto relative z-10">
-          {/* Page Header */}
-          <motion.header
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center mb-6 md:mb-8"
-          >
-            <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-600/20 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4 relative">
-              <div className="absolute inset-0 bg-emerald-500 rounded-2xl blur-xl opacity-10" />
-              <span className="material-symbols-outlined text-emerald-400 text-2xl md:text-3xl relative">download</span>
-            </div>
-            <h1 className="font-[family-name:var(--font-space-grotesk)] text-2xl md:text-4xl font-bold text-on-surface mb-2">
-              Social Downloader
-            </h1>
-            <p className="text-on-surface-variant max-w-md mx-auto">
-              Download videos, audio, and images from popular social platforms.
-            </p>
-          </motion.header>
+          <PageHeader
+            icon="download"
+            title="Social Downloader"
+            subtitle="Download videos, audio, and images from popular social platforms."
+            variant="emerald"
+          />
 
           {/* Platforms */}
           <motion.div
@@ -126,16 +117,16 @@ export default function DownloaderPage() {
           >
             <div className="relative">
               <div className="absolute inset-[-2px] rounded-[18px] bg-gradient-to-r from-emerald-500 to-teal-500 opacity-60" />
-              <div className="relative bg-[#111827]/90 backdrop-blur-xl rounded-2xl p-1">
+              <div className="relative bg-surface-container-highest/90 backdrop-blur-xl rounded-2xl p-1">
                 <form onSubmit={handleSubmit} className="space-y-3">
                   <div className="flex items-center px-4 py-3">
-                    <span className="material-symbols-outlined text-gray-400 mr-3 text-[20px]">link</span>
+                    <span className="material-symbols-outlined text-on-surface-variant mr-3 text-[20px]">link</span>
                     <input
                       type="text"
                       value={url}
                       onChange={(e) => setUrl(e.target.value)}
                       placeholder="Paste a video or post URL..."
-                      className="w-full bg-transparent border-none text-on-surface placeholder:text-gray-500 focus:ring-0 outline-none text-base"
+                      className="w-full bg-transparent border-none text-on-surface placeholder:text-outline-variant focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none text-base"
                     />
                   </div>
 
@@ -184,16 +175,7 @@ export default function DownloaderPage() {
             </div>
           </motion.div>
 
-          {/* Error */}
-          {error && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="glass-panel rounded-2xl p-4 border-l-4 border-destructive mb-6"
-            >
-              <p className="text-destructive">{error}</p>
-            </motion.div>
-          )}
+          <ErrorBanner message={error} />
 
           {/* Success */}
           {result && (

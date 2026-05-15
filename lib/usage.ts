@@ -1,10 +1,11 @@
 import { prisma } from "./prisma";
+import { PLAN_LIMITS } from "./plans";
 
 export const TIERS = {
-  guest: { limit: 3 },
-  free: { limit: 5 },
-  pro: { limit: 50 },
-  lifetime: { limit: Infinity },
+  guest: { limit: PLAN_LIMITS.guest },
+  free: { limit: PLAN_LIMITS.free },
+  pro: { limit: PLAN_LIMITS.pro },
+  lifetime: { limit: PLAN_LIMITS.lifetime },
 };
 
 export type ToolType = "chat" | "image" | "transcript" | "download" | "spotify" | "search" | "upload";

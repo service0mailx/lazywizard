@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
+import { PageHeader } from "../components/PageHeader";
 import { useActivityStore } from "../hooks/useActivityStore";
 import { useGuestSession } from "../hooks/useGuestSession";
 import { useUsage } from "../hooks/useUsage";
@@ -143,23 +144,13 @@ export default function SpotifyPage() {
     <Layout title="Spotify Downloader">
       <div className="flex-1 overflow-auto p-4 md:p-6 relative">
         <div className="max-w-6xl mx-auto relative z-10">
-          {/* Page Header */}
-          <motion.header
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center mb-8"
-          >
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-500/20 flex items-center justify-center mx-auto mb-4 relative">
-              <div className="absolute inset-0 bg-cyan-500 rounded-2xl blur-xl opacity-10" />
-              <span className="material-symbols-outlined text-cyan-400 text-3xl relative" style={{ fontVariationSettings: "'FILL' 1" }}>music_note</span>
-            </div>
-            <h1 className="font-[family-name:var(--font-space-grotesk)] text-3xl md:text-4xl font-bold text-on-surface mb-2">
-              Spotify Playlist Downloader
-            </h1>
-            <p className="text-on-surface-variant max-w-md mx-auto">
-              Paste a Spotify playlist link to fetch all tracks. Select songs and download them as MP3.
-            </p>
-          </motion.header>
+          <PageHeader
+            icon="music_note"
+            title="Spotify Playlist Downloader"
+            subtitle="Paste a Spotify playlist link to fetch all tracks. Select songs and download them as MP3."
+            variant="cyan"
+            fill
+          />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
             {/* Left: Input & Controls */}
@@ -173,16 +164,16 @@ export default function SpotifyPage() {
                 {/* Gradient border input */}
                 <div className="relative mb-4">
                   <div className="absolute inset-[-2px] rounded-[18px] bg-gradient-to-r from-cyan-500 to-blue-500 opacity-60" />
-                  <div className="relative bg-[#111827]/90 backdrop-blur-xl rounded-2xl p-1">
+                  <div className="relative bg-surface-container-highest/90 backdrop-blur-xl rounded-2xl p-1">
                     <form onSubmit={handleFetch} className="space-y-3">
                       <div className="flex items-center px-4 py-3">
-                        <span className="material-symbols-outlined text-gray-400 mr-3 text-[20px]">link</span>
+                        <span className="material-symbols-outlined text-on-surface-variant mr-3 text-[20px]">link</span>
                         <input
                           type="text"
                           value={url}
                           onChange={(e) => setUrl(e.target.value)}
                           placeholder="https://open.spotify.com/playlist/..."
-                          className="w-full bg-transparent border-none text-on-surface placeholder:text-gray-500 focus:ring-0 outline-none text-base"
+                          className="w-full bg-transparent border-none text-on-surface placeholder:text-outline-variant focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none text-base"
                         />
                       </div>
                       <div className="px-2 pb-1">
@@ -214,7 +205,7 @@ export default function SpotifyPage() {
                   <div className="flex items-center justify-between z-10 relative">
                     <span className="text-on-surface text-sm">{loading ? "Fetching tracks..." : tracks.length > 0 ? `${tracks.length} tracks loaded` : "System Idle"}</span>
                     <div className="flex items-center gap-1">
-                      <span className={`w-2 h-2 rounded-full ${loading ? "bg-cyan-400 animate-pulse" : tracks.length > 0 ? "bg-green-400" : "bg-gray-500"}`} />
+                      <span className={`w-2 h-2 rounded-full ${loading ? "bg-cyan-400 animate-pulse" : tracks.length > 0 ? "bg-green-400" : "bg-surface-variant"}`} />
                       <span className="text-[13px] font-semibold text-on-surface-variant">{loading ? "Running" : tracks.length > 0 ? "Ready" : "Idle"}</span>
                     </div>
                   </div>

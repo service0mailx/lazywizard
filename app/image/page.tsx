@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "../components/Layout";
+import { PageHeader } from "../components/PageHeader";
+import { ErrorBanner } from "../components/ErrorBanner";
 import { isExpired } from "../hooks/useSessionStore";
 import { useActivityStore } from "../hooks/useActivityStore";
 import { useGuestSession } from "../hooks/useGuestSession";
@@ -158,23 +160,12 @@ export default function ImagePage() {
     <Layout title="Image Generator">
       <div className="flex-1 overflow-auto p-4 md:p-6 relative">
         <div className="max-w-3xl mx-auto relative z-10">
-          {/* Page Header */}
-          <motion.header
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center mb-8"
-          >
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-500/20 to-rose-600/20 border border-pink-500/20 flex items-center justify-center mx-auto mb-4 relative">
-              <div className="absolute inset-0 bg-pink-500 rounded-2xl blur-xl opacity-10" />
-              <span className="material-symbols-outlined text-pink-400 text-3xl relative">image</span>
-            </div>
-            <h1 className="font-[family-name:var(--font-space-grotesk)] text-3xl md:text-4xl font-bold text-on-surface mb-2">
-              Image Generator
-            </h1>
-            <p className="text-on-surface-variant max-w-md mx-auto">
-              Describe the image you want to create. Our AI will generate it in seconds.
-            </p>
-          </motion.header>
+          <PageHeader
+            icon="image"
+            title="Image Generator"
+            subtitle="Describe the image you want to create. Our AI will generate it in seconds."
+            variant="pink"
+          />
 
           {/* Input with gradient border */}
           <motion.div
@@ -185,14 +176,14 @@ export default function ImagePage() {
           >
             <div className="relative">
               <div className="absolute inset-[-2px] rounded-[18px] bg-gradient-to-r from-pink-500 to-violet-500 opacity-60" />
-              <div className="relative bg-[#111827]/90 backdrop-blur-xl rounded-2xl p-1">
+              <div className="relative bg-surface-container-highest/90 backdrop-blur-xl rounded-2xl p-1">
                 <form onSubmit={handleSubmit} className="space-y-3">
                   <textarea
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
                     placeholder="A futuristic city at sunset with flying cars and neon lights..."
                     rows={3}
-                    className="w-full bg-transparent border-none rounded-xl px-4 py-3 text-on-surface placeholder:text-gray-500 focus:ring-0 outline-none resize-none text-base"
+                    className="w-full bg-transparent border-none rounded-xl px-4 py-3 text-on-surface placeholder:text-outline-variant focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none resize-none text-base"
                   />
                   <div className="flex items-center justify-between px-2 pb-1">
                     <div className="flex items-center gap-2 text-xs text-on-surface-variant">
@@ -222,16 +213,7 @@ export default function ImagePage() {
             </div>
           </motion.div>
 
-          {/* Error */}
-          {error && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="glass-panel rounded-2xl p-4 border-l-4 border-destructive mb-6"
-            >
-              <p className="text-destructive">{error}</p>
-            </motion.div>
-          )}
+          <ErrorBanner message={error} />
 
           {/* Result */}
           {imageUrl && (

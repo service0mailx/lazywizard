@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { Layout } from "../components/Layout";
 import { useActivityStore, formatTimeAgo, activityIconMap } from "../hooks/useActivityStore";
+import { ACTIVITY_ROUTE_MAP, ROUTES } from "@/lib/routes";
 
 type ActivityType = "chat" | "image" | "transcript" | "upload" | "search" | "download" | "spotify";
 
@@ -20,13 +21,13 @@ const filters: { label: string; value: ActivityType | "all" }[] = [
 ];
 
 const routeMap: Record<ActivityType, string> = {
-  chat: "/chat",
-  image: "/image",
-  transcript: "/transcript",
-  download: "/downloader",
-  spotify: "/spotify",
-  search: "/chat",
-  upload: "/chat",
+  chat: ROUTES.chat,
+  image: ROUTES.image,
+  transcript: ROUTES.transcript,
+  download: ROUTES.downloader,
+  spotify: ROUTES.spotify,
+  search: ROUTES.chat,
+  upload: ROUTES.chat,
 };
 
 export default function HistoryPage() {
