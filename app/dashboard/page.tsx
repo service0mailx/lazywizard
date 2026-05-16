@@ -20,13 +20,30 @@ const quickActions = [
   { label: "Generate Image", icon: "image", href: "/image", color: "primary" },
   { label: "Transcribe", icon: "graphic_eq", href: "/transcript", color: "secondary" },
   { label: "Download", icon: "download", href: "/downloader", color: "secondary" },
+  { label: "Spotify", icon: "music_note", href: "/spotify", color: "secondary" },
 ];
+
+const activityHref = (type: string) => {
+  if (type === "image") return "/image";
+  if (type === "transcript") return "/transcript";
+  if (type === "download") return "/downloader";
+  if (type === "spotify") return "/spotify";
+  return "/chat";
+};
+
+const activityColor = (type: string) => {
+  if (type === "image") return "text-primary group-hover:border-primary/30";
+  if (type === "transcript") return "text-secondary group-hover:border-secondary/30";
+  if (type === "download") return "text-primary group-hover:border-primary/30";
+  if (type === "spotify") return "text-[#1DB954] group-hover:border-[#1DB954]/30";
+  return "text-secondary group-hover:border-secondary/30";
+};
 
 export default function DashboardPage() {
   const { data: session } = useSession();
   const [usage, setUsage] = useState<UsageData | null>(null);
   const { activities } = useActivityStore();
-  const recent = activities.slice(0, 5);
+  const recent = activities.slice(0, 6);
 
   useEffect(() => {
     fetch("/api/usage/today")
@@ -37,9 +54,18 @@ export default function DashboardPage() {
       .catch(() => {});
   }, []);
 
-  const isUnlimited = usage ? usage.tier === "admin" || usage.tier === "lifetime" || usage.limit === null || usage.limit === Infinity : false;
-  const progress = usage ? (isUnlimited ? 100 : Math.min(100, (usage.total / (usage.limit || 1)) * 100)) : 0;
+  const isUnlimited = usage
+    ? usage.tier === "admin" || usage.tier === "lifetime" || usage.limit === null || usage.limit === Infinity
+    : false;
+  const progress = usage
+    ? isUnlimited
+      ? 100
+      : Math.min(100, (usage.total / (usage.limit || 1)) * 100)
+    : 0;
   const isLow = usage && !isUnlimited ? (usage.remaining || 0) <= 2 : false;
+  const planLabel = session?.user?.plan
+    ? (session.user.plan as string).charAt(0).toUpperCase() + (session.user.plan as string).slice(1)
+    : "Free";
 
   return (
     <Layout title="Dashboard">
@@ -55,278 +81,308 @@ export default function DashboardPage() {
               Welcome back{session?.user?.name ? ", " + session.user.name.split(" ")[0] : ""}
             </h1>
             <p className="text-base text-on-surface-variant">
-              Here's what's happening with your account today.
+              Here is a quick overview of your AI toolkit usage.
             </p>
           </motion.header>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
-            {/* Main Column */}
-            <div className="lg:col-span-8 flex flex-col gap-4 md:gap-6">
-              {/* Usage Stats */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="glass-panel rounded-2xl p-5 md:p-6"
+          {/* Stat mini-cards */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.05 }}
+            className="grid grid-cols-3 gap-3 md:gap-4 mb-4 md:mb-6"
+          >
+            {[
+              {
+                label: "Today",
+                value: usage ? `${usage.total}` : "—",
+                sub: "requests",
+                icon: "today",
+                color: "text-secondary",
+                glow: "rgba(86,220,245,0.15)",
+              },
+              {
+                label: "Remaining",
+                value: usage ? (isUnlimited ? "∞" : `${usage.remaining ?? 0}`) : "—",
+                sub: isUnlimited ? "unlimited" : "today",
+                icon: "data_usage",
+                color: isLow ? "text-error" : "text-primary",
+                glow: isLow ? "rgba(255,138,128,0.15)" : "rgba(220,200,255,0.15)",
+              },
+              {
+                label: "Plan",
+                value: planLabel,
+                sub: "current tier",
+                icon: "workspace_premium",
+                color: "text-primary",
+                glow: "rgba(220,200,255,0.15)",
+              },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="glass-panel rounded-xl p-3 md:p-4 border border-white/[0.06] relative overflow-hidden"
+                style={{ boxShadow: `0 0 24px ${stat.glow}` }}
               >
-                <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/[0.06]">
-                  <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">data_usage</span>
-                    <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
-                      Usage Today
-                    </h2>
-                  </div>
-                  <Link href="/billing" className="text-sm text-secondary font-semibold hover:underline">
-                    View Details
-                  </Link>
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className={`material-symbols-outlined text-[16px] ${stat.color}`} style={{ fontVariationSettings: "'FILL' 1" }}>{stat.icon}</span>
+                  <span className="text-[10px] font-bold text-on-surface-variant/50 uppercase tracking-widest">{stat.label}</span>
                 </div>
+                <p className={`text-xl md:text-2xl font-bold ${stat.color}`}>{stat.value}</p>
+                <p className="text-[11px] text-on-surface-variant/50">{stat.sub}</p>
+              </div>
+            ))}
+          </motion.div>
 
-                {usage ? (
-                  <div className="space-y-5">
-                    <div className="grid grid-cols-3 gap-4">
-                      <div className="glass-panel rounded-xl p-4 border border-white/[0.04]">
-                        <p className="text-xs text-on-surface-variant uppercase tracking-wider mb-1">Used</p>
-                        <p className="text-2xl font-bold text-on-surface">{usage.total}</p>
-                      </div>
-                      <div className="glass-panel rounded-xl p-4 border border-white/[0.04]">
-                        <p className="text-xs text-on-surface-variant uppercase tracking-wider mb-1">Limit</p>
-                        <p className="text-2xl font-bold text-on-surface">
-                          {isUnlimited ? (
-                            <span className="material-symbols-outlined text-2xl">all_inclusive</span>
-                          ) : (
-                            usage.limit
-                          )}
-                        </p>
-                      </div>
-                      <div className="glass-panel rounded-xl p-4 border border-white/[0.04]">
-                        <p className="text-xs text-on-surface-variant uppercase tracking-wider mb-1">Remaining</p>
-                        <p className={`text-2xl font-bold ${isLow ? "text-error" : "text-secondary"}`}>
-                          {isUnlimited ? (
-                            <span className="material-symbols-outlined text-2xl">all_inclusive</span>
-                          ) : (
-                            usage.remaining
-                          )}
-                        </p>
-                      </div>
-                    </div>
+          {/* Bento Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6">
 
-                    <div>
-                      <div className="flex justify-between mb-2">
-                        <span className="text-sm text-on-surface-variant">Daily Progress</span>
-                        <span className="text-sm font-semibold text-on-surface">
-                          {isUnlimited ? "∞" : `${Math.round(progress)}%`}
+            {/* Usage Card — col 8 */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="md:col-span-8 glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden group"
+            >
+              {/* Glow orb */}
+              <div className="absolute right-0 top-0 w-64 h-64 bg-secondary/10 rounded-full blur-[80px] group-hover:bg-secondary/20 transition-all duration-500 pointer-events-none" />
+
+              <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface mb-2">
+                    Usage today
+                  </h3>
+
+                  {usage ? (
+                    <>
+                      <div className="flex items-center gap-3 mb-4 flex-wrap">
+                        <span className="px-3 py-1 bg-surface-container rounded-full text-xs font-semibold text-on-surface-variant uppercase tracking-wide border border-white/[0.08]">
+                          {planLabel} plan
+                        </span>
+                        <span className={`font-bold text-sm ${isLow ? "text-error" : "text-primary"}`}>
+                          {isUnlimited ? "∞ unlimited" : `${usage.total}/${usage.limit} used`}
                         </span>
                       </div>
-                      <div className="w-full h-3 bg-surface-container-highest rounded-full overflow-hidden">
+
+                      {/* Gradient progress bar */}
+                      <div className="w-full max-w-md h-2 bg-surface-container-highest rounded-full overflow-hidden">
                         <motion.div
                           initial={{ width: 0 }}
                           animate={{ width: `${progress}%` }}
-                          transition={{ duration: 0.8, ease: "easeOut" }}
-                          className={`h-full rounded-full ${
-                            isUnlimited
-                              ? "bg-primary"
-                              : progress > 80
-                                ? "bg-error"
-                                : progress > 50
-                                  ? "bg-secondary"
-                                  : "bg-primary"
+                          transition={{ duration: 0.9, ease: "easeOut" }}
+                          className={`h-full rounded-full relative ${
+                            isLow
+                              ? "bg-error"
+                              : isUnlimited
+                                ? "bg-gradient-to-r from-primary to-secondary"
+                                : progress > 80
+                                  ? "bg-error"
+                                  : "bg-gradient-to-r from-primary to-secondary"
                           }`}
-                        />
+                        >
+                          <div className="absolute inset-0 bg-white/20 blur-[2px] rounded-full" />
+                        </motion.div>
                       </div>
-                    </div>
 
-                    {isLow && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="flex items-center gap-3 p-3 rounded-xl bg-error/10 border border-error/20"
-                      >
-                        <span className="material-symbols-outlined text-error">warning</span>
-                        <div className="flex-1">
-                          <p className="text-sm font-medium text-error">Running low on daily uses</p>
-                          <p className="text-xs text-error/70">Upgrade to Pro for 50 uses/day or Lifetime for unlimited.</p>
+                      {Object.keys(usage.byTool).length > 0 && (
+                        <div className="flex gap-3 mt-4 flex-wrap">
+                          {Object.entries(usage.byTool).map(([tool, count]) => (
+                            <div key={tool} className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container/60 border border-white/[0.06]">
+                              <span className="text-xs text-on-surface-variant capitalize">{tool}</span>
+                              <span className="text-xs font-bold text-on-surface">{count}</span>
+                            </div>
+                          ))}
                         </div>
-                        <Link href="/pricing" className="px-3 py-1.5 rounded-lg bg-error text-on-error text-xs font-semibold hover:opacity-90 transition-opacity shrink-0">
-                          Upgrade
-                        </Link>
-                      </motion.div>
-                    )}
-
-                    {Object.keys(usage.byTool).length > 0 && (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        {Object.entries(usage.byTool).map(([tool, count]) => (
-                          <div key={tool} className="glass-panel rounded-xl p-3 border border-white/[0.04]">
-                            <p className="text-xs text-on-surface-variant uppercase tracking-wider">{tool}</p>
-                            <p className="text-lg font-bold text-on-surface">{count}</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-center py-8">
-                    <span className="material-symbols-outlined animate-spin text-primary text-2xl">progress_activity</span>
-                  </div>
-                )}
-              </motion.div>
-
-              {/* Quick Actions */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 }}
-                className="glass-panel rounded-2xl p-5 md:p-6"
-              >
-                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/[0.06]">
-                  <span className="material-symbols-outlined text-secondary">rocket_launch</span>
-                  <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
-                    Quick Actions
-                  </h2>
+                      )}
+                    </>
+                  ) : (
+                    <div className="flex items-center gap-2 py-2">
+                      <span className="material-symbols-outlined animate-spin text-primary text-xl">progress_activity</span>
+                      <span className="text-sm text-on-surface-variant">Loading usage…</span>
+                    </div>
+                  )}
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {quickActions.map((action, index) => (
+
+                {/* Upgrade CTA */}
+                {!isUnlimited && (
+                  <Link
+                    href="/pricing"
+                    className="shrink-0 px-5 py-3 rounded-full bg-primary text-on-primary text-sm font-bold whitespace-nowrap shadow-[0_0_15px_rgba(208,188,255,0.3)] hover:opacity-90 transition-opacity"
+                  >
+                    Upgrade for unlimited
+                  </Link>
+                )}
+                {isUnlimited && (
+                  <Link
+                    href="/billing"
+                    className="shrink-0 px-5 py-3 rounded-full bg-surface-container border border-white/[0.08] text-on-surface text-sm font-semibold whitespace-nowrap hover:border-white/20 transition-colors"
+                  >
+                    Manage Plan
+                  </Link>
+                )}
+              </div>
+
+              {/* Low usage warning */}
+              {isLow && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="relative z-10 mt-4 flex items-center gap-3 p-3 rounded-xl bg-error/10 border border-error/20"
+                >
+                  <span className="material-symbols-outlined text-error text-[20px]">warning</span>
+                  <p className="text-sm text-error flex-1">Running low — {usage?.remaining} use{usage?.remaining !== 1 ? "s" : ""} remaining today.</p>
+                  <Link href="/pricing" className="text-xs font-bold text-error hover:underline shrink-0">Upgrade</Link>
+                </motion.div>
+              )}
+            </motion.div>
+
+            {/* Top Tools — col 4 */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.08 }}
+              className="md:col-span-4 glass-panel rounded-2xl p-5 flex flex-col border border-white/[0.06]"
+            >
+              <h4 className="font-[family-name:var(--font-space-grotesk)] font-semibold text-on-surface mb-4 flex items-center gap-2 text-base">
+                <span className="material-symbols-outlined text-[18px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>bolt</span>
+                Your Top Tools
+              </h4>
+              <div className="flex flex-col gap-2 flex-1">
+                {[
+                  { label: "AI Chat", icon: "forum", href: "/chat", color: "text-violet-400", bg: "bg-violet-500/10" },
+                  { label: "Image Gen", icon: "image", href: "/image", color: "text-pink-400", bg: "bg-pink-500/10" },
+                  { label: "Prompt Builder", icon: "auto_fix_high", href: "/prompt-builder", color: "text-primary", bg: "bg-primary/10" },
+                  { label: "Downloader", icon: "download", href: "/downloader", color: "text-secondary", bg: "bg-secondary/10" },
+                ].map((tool) => (
+                  <Link key={tool.href} href={tool.href}>
+                    <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-white/[0.05] hover:bg-white/[0.04] hover:border-white/[0.12] transition-all group">
+                      <div className={`w-8 h-8 rounded-lg ${tool.bg} flex items-center justify-center shrink-0`}>
+                        <span className={`material-symbols-outlined text-[18px] ${tool.color}`} style={{ fontVariationSettings: "'FILL' 1" }}>{tool.icon}</span>
+                      </div>
+                      <span className="text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors">{tool.label}</span>
+                      <span className="material-symbols-outlined text-[16px] text-on-surface-variant/30 group-hover:text-on-surface-variant/70 group-hover:translate-x-0.5 transition-all ml-auto">arrow_forward</span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </motion.div>
+
+            {/* Quick Actions — full width */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.14 }}
+              className="md:col-span-12 glass-panel rounded-2xl p-5 md:p-6"
+            >
+              <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/[0.06]">
+                <span className="material-symbols-outlined text-secondary">rocket_launch</span>
+                <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
+                  Quick Actions
+                </h2>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                {quickActions.map((action, index) => (
+                  <motion.div
+                    key={action.label}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.18 + index * 0.05 }}
+                  >
+                    <Link href={action.href}>
+                      <div className="flex flex-col items-center gap-2 p-4 rounded-xl bg-surface-container/40 border border-white/[0.04] hover:bg-white/[0.05] hover:border-primary/20 hover:-translate-y-0.5 hover:shadow-[0_4px_16px_rgba(208,188,255,0.08)] transition-all cursor-pointer group">
+                        <div
+                          className={`w-10 h-10 rounded-lg border flex items-center justify-center transition-all group-hover:scale-110 ${
+                            action.color === "primary"
+                              ? "bg-primary/10 border-primary/20 group-hover:shadow-[0_0_12px_rgba(208,188,255,0.25)]"
+                              : "bg-secondary/10 border-secondary/20 group-hover:shadow-[0_0_12px_rgba(86,220,245,0.25)]"
+                          }`}
+                        >
+                          <span
+                            className={`material-symbols-outlined text-[20px] ${
+                              action.color === "primary" ? "text-primary" : "text-secondary"
+                            }`}
+                            style={{ fontVariationSettings: "'FILL' 1" }}
+                          >
+                            {action.icon}
+                          </span>
+                        </div>
+                        <span className="text-sm font-medium text-on-surface-variant group-hover:text-on-surface transition-colors">
+                          {action.label}
+                        </span>
+                      </div>
+                    </Link>
+                  </motion.div>
+                ))}
+              </div>
+            </motion.div>
+
+            {/* Recent Activity — full width */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="md:col-span-12"
+            >
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold text-on-surface flex items-center gap-2">
+                  <span className="material-symbols-outlined text-secondary">history</span>
+                  Recent Activity
+                </h3>
+                <Link href="/history" className="text-sm text-secondary font-semibold hover:underline">
+                  View All
+                </Link>
+              </div>
+
+              {recent.length === 0 ? (
+                <div className="glass-panel rounded-2xl flex flex-col items-center justify-center py-14 text-center border border-white/[0.06]">
+                  <div className="w-14 h-14 rounded-full bg-surface-container border border-white/[0.08] flex items-center justify-center mb-4">
+                    <span className="material-symbols-outlined text-3xl text-outline-variant/50">history</span>
+                  </div>
+                  <p className="text-sm font-medium text-on-surface mb-1">No activity yet</p>
+                  <p className="text-xs text-on-surface-variant/60 mb-5">Start using a tool to see your history here.</p>
+                  <Link href="/chat" className="flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-semibold hover:bg-primary/20 transition-colors">
+                    <span className="material-symbols-outlined text-[16px]">forum</span>
+                    Start with AI Chat
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {recent.map((item, index) => (
                     <motion.div
-                      key={action.label}
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.15 + index * 0.05 }}
+                      key={item.id}
+                      initial={{ opacity: 0, x: -12 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.22 + index * 0.04 }}
                     >
-                      <Link href={action.href}>
-                        <div className="flex flex-col items-center gap-2 p-4 rounded-xl bg-surface-container/40 border border-white/[0.04] hover:bg-white/[0.03] hover:border-white/[0.08] transition-all cursor-pointer group">
-                          <div className={`w-10 h-10 rounded-lg ${action.color === "primary" ? "bg-primary/10 border-primary/20" : "bg-secondary/10 border-secondary/20"} border flex items-center justify-center`}>
-                            <span className={`material-symbols-outlined text-[20px] ${action.color === "primary" ? "text-primary" : "text-secondary"}`}>
-                              {action.icon}
+                      <Link href={activityHref(item.type)}>
+                        <div className="glass-panel rounded-xl p-4 flex items-center justify-between hover:bg-surface-container-high/40 transition-colors cursor-pointer group border border-white/[0.06]">
+                          <div className="flex items-center gap-4 min-w-0">
+                            <div
+                              className={`w-10 h-10 rounded-lg bg-surface-container border border-white/[0.08] flex items-center justify-center shrink-0 transition-colors ${activityColor(item.type)}`}
+                            >
+                              <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+                                {activityIconMap[item.type] || "history"}
+                              </span>
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-on-surface truncate">{item.label}</p>
+                              <p className="text-[12px] text-on-surface-variant/70">{formatTimeAgo(item.timestamp)}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className="px-2 py-0.5 bg-surface-container-high rounded-lg text-[11px] font-semibold text-on-surface-variant/80 border border-white/[0.04]">
+                              {item.tag}
+                            </span>
+                            <span className="material-symbols-outlined text-[18px] text-on-surface-variant/30 group-hover:text-on-surface-variant/70 group-hover:translate-x-0.5 transition-all">
+                              chevron_right
                             </span>
                           </div>
-                          <span className="text-sm font-medium text-on-surface group-hover:text-primary transition-colors">{action.label}</span>
                         </div>
                       </Link>
                     </motion.div>
                   ))}
                 </div>
-              </motion.div>
+              )}
+            </motion.div>
 
-              {/* Recent Activity */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="glass-panel rounded-2xl p-5 md:p-6"
-              >
-                <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/[0.06]">
-                  <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">history</span>
-                    <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
-                      Recent Activity
-                    </h2>
-                  </div>
-                  <Link href="/history" className="text-sm text-secondary font-semibold hover:underline">
-                    View All
-                  </Link>
-                </div>
-
-                {recent.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-8 text-center">
-                    <span className="material-symbols-outlined text-3xl text-outline-variant/60 mb-2">history</span>
-                    <p className="text-sm text-on-surface-variant">No recent activity.</p>
-                    <p className="text-xs text-on-surface-variant/60 mt-1">Use a tool to get started.</p>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {recent.map((item, index) => (
-                      <motion.div
-                        key={item.id}
-                        initial={{ opacity: 0, x: -12 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: index * 0.05 }}
-                      >
-                        <Link href={
-                          item.type === "image" ? "/image" :
-                          item.type === "transcript" ? "/transcript" :
-                          item.type === "download" ? "/downloader" :
-                          item.type === "spotify" ? "/spotify" :
-                          "/chat"
-                        }>
-                          <div className="flex items-center justify-between p-2.5 rounded-xl hover:bg-white/[0.03] transition-colors cursor-pointer">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center shrink-0 border border-white/[0.05]">
-                                <span className="material-symbols-outlined text-[18px] text-on-surface-variant/70">{activityIconMap[item.type] || "history"}</span>
-                              </div>
-                              <div className="min-w-0">
-                                <p className="text-sm text-on-surface truncate font-medium">{item.label}</p>
-                                <p className="text-[12px] font-medium text-on-surface-variant/70">{formatTimeAgo(item.timestamp)}</p>
-                              </div>
-                            </div>
-                            <span className="px-2 py-0.5 bg-surface-container-high rounded-lg text-[11px] font-semibold text-on-surface-variant/80 border border-white/[0.04] shrink-0">
-                              {item.tag}
-                            </span>
-                          </div>
-                        </Link>
-                      </motion.div>
-                    ))}
-                  </div>
-                )}
-              </motion.div>
-            </div>
-
-            {/* Sidebar */}
-            <div className="lg:col-span-4 flex flex-col gap-4 md:gap-6">
-              {/* Plan Card */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.15 }}
-                className="glass-panel rounded-2xl p-5 md:p-6"
-              >
-                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/[0.06]">
-                  <span className="material-symbols-outlined text-primary">workspace_premium</span>
-                  <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
-                    Your Plan
-                  </h2>
-                </div>
-
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
-                    <span className="material-symbols-outlined text-primary text-2xl">star</span>
-                  </div>
-                  <div>
-                    <p className="text-lg font-semibold text-on-surface capitalize">{session?.user?.plan || "free"}</p>
-                    <p className="text-sm text-on-surface-variant">{usage ? (isUnlimited ? "Unlimited uses" : `${usage.limit} uses per day`) : "Loading..."}</p>
-                  </div>
-                </div>
-
-                <Link href="/billing" className="block w-full text-center py-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-sm font-semibold hover:bg-primary/20 transition-all"
-                >
-                  Manage Subscription
-                </Link>
-              </motion.div>
-
-              {/* Tips */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="glass-panel rounded-2xl p-5 md:p-6"
-              >
-                <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/[0.06]">
-                  <span className="material-symbols-outlined text-secondary">lightbulb</span>
-                  <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-semibold text-on-surface">
-                    Tips
-                  </h2>
-                </div>
-                <div className="space-y-3">
-                  {[
-                    { icon: "chat", text: "Use specific prompts for better AI responses." },
-                    { icon: "image", text: "Image generation works best with detailed descriptions." },
-                    { icon: "download", text: "Social Downloader supports YouTube, Instagram, TikTok." },
-                  ].map((tip, i) => (
-                    <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-surface-container/40 border border-white/[0.04]">
-                      <span className="material-symbols-outlined text-secondary text-[18px] mt-0.5">{tip.icon}</span>
-                      <p className="text-sm text-on-surface-variant">{tip.text}</p>
-                    </div>
-                  ))}
-                </div>
-              </motion.div>
-            </div>
           </div>
         </div>
       </main>

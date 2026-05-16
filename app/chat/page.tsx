@@ -200,43 +200,74 @@ function ChatContent() {
     useChatStore.getState().clearMessages();
   };
 
+  const suggestions = [
+    { icon: "code", label: "Code", text: "Write a Python function that...", color: "text-violet-400" },
+    { icon: "edit_note", label: "Writing", text: "Write a professional email about...", color: "text-blue-400" },
+    { icon: "search", label: "Research", text: "Explain the key concepts of...", color: "text-secondary" },
+    { icon: "psychology", label: "Analysis", text: "Analyze the pros and cons of...", color: "text-primary" },
+    { icon: "auto_fix_high", label: "Creative", text: "Write a short story about...", color: "text-pink-400" },
+    { icon: "calculate", label: "Math", text: "Help me solve this problem...", color: "text-green-400" },
+  ];
+
   return (
     <Layout onNewChat={handleNewChat} title="AI Chat">
       <div className="flex-1 flex flex-col min-w-0 h-[calc(100dvh-60px)] lg:h-[calc(100dvh-72px)] relative">
+
+        {/* Status bar */}
+        <div className="shrink-0 h-10 border-b border-white/[0.05] flex items-center px-4 md:px-6 gap-3 bg-surface/40 backdrop-blur-sm">
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_6px_rgba(86,220,245,0.9)] animate-pulse" />
+            <span className="text-[11px] font-semibold text-secondary/80 uppercase tracking-wider">AIVault Core Online</span>
+          </div>
+          <div className="h-3 w-px bg-white/10" />
+          <span className="text-[11px] text-on-surface-variant/50">AIVault Core</span>
+          <div className="ml-auto">
+            <UsageBadge remaining={usage?.remaining ?? 0} limit={usage?.limit ?? 0} visible={showBadge} />
+          </div>
+        </div>
+
         <ScrollArea className="flex-1 relative z-10">
-          <div className="max-w-3xl mx-auto px-4">
+          <div className="max-w-3xl mx-auto px-2 md:px-4 pb-4">
             {messages.length === 0 && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex flex-col items-center justify-center min-h-[50vh] text-center px-4"
+                className="flex flex-col items-center justify-center min-h-[calc(100dvh-240px)] text-center px-4"
               >
-                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-violet-500/20 to-blue-500/20 border border-violet-500/20 flex items-center justify-center mb-6 relative">
-                  <div className="absolute inset-0 bg-violet-500 rounded-2xl blur-xl opacity-10" />
-                  <span className="material-symbols-outlined text-violet-400 text-5xl relative">auto_awesome</span>
+                {/* Hero icon */}
+                <div className="relative mb-6">
+                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-secondary/20 to-primary/20 border border-secondary/20 flex items-center justify-center relative z-10">
+                    <span className="material-symbols-outlined text-secondary text-5xl" style={{ fontVariationSettings: "'FILL' 1" }}>smart_toy</span>
+                  </div>
+                  <div className="absolute inset-0 bg-secondary/10 rounded-2xl blur-2xl" />
                 </div>
-                <h2 className="font-[family-name:var(--font-space-grotesk)] text-3xl md:text-4xl font-bold text-on-surface mb-3">
-                  AI Chat
+
+                <h2 className="font-[family-name:var(--font-space-grotesk)] text-3xl md:text-4xl font-bold text-on-surface mb-2">
+                  How can I help?
                 </h2>
-                <p className="text-on-surface-variant max-w-md text-base leading-relaxed mb-8">
-                  Start a conversation with advanced AI models. Use the toolbar below for images, search, transcripts, and file uploads.
+                <p className="text-on-surface-variant max-w-sm text-sm leading-relaxed mb-8">
+                  Ask anything — code, writing, research, math. Use the toolbar below for image generation, web search, and file uploads.
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-md">
-                  {[
-                    { icon: "code", text: "Write Python code" },
-                    { icon: "image", text: "Generate an image" },
-                    { icon: "search", text: "Search the web" },
-                    { icon: "description", text: "Summarize a PDF" },
-                  ].map((suggestion) => (
+
+                {/* Suggestion grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full max-w-lg">
+                  {suggestions.map((s) => (
                     <button
-                      key={suggestion.text}
-                      onClick={() => handleSend(suggestion.text)}
-                      className="flex items-center gap-2 px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-on-surface-variant hover:bg-white/10 hover:text-on-surface hover:border-white/20 transition-all text-left"
+                      key={s.text}
+                      onClick={() => handleSend(s.text)}
+                      className="group flex flex-col gap-1.5 p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] hover:bg-white/[0.07] hover:border-white/[0.14] transition-all text-left"
                     >
-                      <span className="material-symbols-outlined text-primary text-[18px]">{suggestion.icon}</span>
-                      {suggestion.text}
+                      <span className={`material-symbols-outlined text-[20px] ${s.color}`} style={{ fontVariationSettings: "'FILL' 1" }}>{s.icon}</span>
+                      <span className="text-[11px] font-semibold text-on-surface-variant/60 uppercase tracking-wider">{s.label}</span>
+                      <span className="text-xs text-on-surface-variant leading-snug">{s.text}</span>
                     </button>
                   ))}
+                </div>
+
+                {/* Prompt builder nudge */}
+                <div className="mt-6 flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary/5 border border-primary/15 text-xs text-primary/70 hover:bg-primary/10 transition-colors cursor-pointer" onClick={() => router.push("/prompt-builder")}>
+                  <span className="material-symbols-outlined text-[16px]">auto_fix_high</span>
+                  Need a better prompt? Try the <strong className="text-primary ml-1">Prompt Builder →</strong>
                 </div>
               </motion.div>
             )}
@@ -256,7 +287,6 @@ function ChatContent() {
 
         <MessageInput onSend={handleSend} onAction={handleAction} isLoading={isLoading} />
       </div>
-      <UsageBadge remaining={usage?.remaining ?? 0} limit={usage?.limit ?? 0} visible={showBadge} />
       <UsageLimitModal isOpen={showModal} onClose={() => setShowModal(false)} />
     </Layout>
   );

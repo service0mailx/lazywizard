@@ -18,6 +18,15 @@ interface ImageSession {
 
 const IMAGE_KEY = "aivault-image-session";
 
+const ASPECT_RATIOS = [
+  { label: "1:1", w: 1024, h: 1024, icon: "w-6 h-6" },
+  { label: "3:2", w: 1536, h: 1024, icon: "w-6 h-4" },
+  { label: "16:9", w: 1792, h: 1024, icon: "w-6 h-3" },
+  { label: "9:16", w: 1024, h: 1792, icon: "w-4 h-6" },
+] as const;
+
+const VISUAL_STYLES = ["Cinematic", "Photorealistic", "Anime", "Digital Art", "Minimalist"] as const;
+
 function getTTLFromLocalStorage(): number {
   try {
     const raw = localStorage.getItem("aivault-session-config");
@@ -25,9 +34,7 @@ function getTTLFromLocalStorage(): number {
       const data = JSON.parse(raw);
       return data?.state?.sessionTTL ?? 10;
     }
-  } catch {
-    // ignore
-  }
+  } catch { }
   return 10;
 }
 
@@ -42,9 +49,7 @@ function readSession(): ImageSession | null {
   try {
     const raw = sessionStorage.getItem(IMAGE_KEY);
     if (raw) return JSON.parse(raw);
-  } catch {
-    // ignore
-  }
+  } catch { }
   return null;
 }
 
@@ -58,6 +63,10 @@ function writeSession(session: ImageSession | null) {
 
 export default function ImagePage() {
   const [prompt, setPrompt] = useState("");
+  const [negativePrompt, setNegativePrompt] = useState("");
+  const [aspectRatio, setAspectRatio] = useState(0);
+  const [visualStyle, setVisualStyle] = useState<string | null>(null);
+  const [highRes, setHighRes] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -109,11 +118,18 @@ export default function ImagePage() {
     setDownloaded(false);
     setRemaining(-1);
 
+    const ratio = ASPECT_RATIOS[aspectRatio];
+    const multiplier = highRes ? 2 : 1;
+    const width = Math.min(ratio.w * multiplier, 2048);
+    const height = Math.min(ratio.h * multiplier, 2048);
+
+    const fullPrompt = visualStyle ? `${prompt.trim()}, ${visualStyle} style` : prompt.trim();
+
     try {
       const res = await fetch("/api/image", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-guest-session-id": sessionId },
-        body: JSON.stringify({ prompt: prompt.trim(), width: 1024, height: 1024 }),
+        body: JSON.stringify({ prompt: fullPrompt, negativePrompt: negativePrompt.trim() || undefined, width, height }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -121,11 +137,7 @@ export default function ImagePage() {
       } else if (data.imageUrl) {
         setImageUrl(data.imageUrl);
         addActivity({ type: "image", label: `Generated: ${prompt.trim().slice(0, 50)}`, tag: "Image" });
-        const session: ImageSession = {
-          imageUrl: data.imageUrl,
-          createdAt: Date.now(),
-          downloaded: false,
-        };
+        const session: ImageSession = { imageUrl: data.imageUrl, createdAt: Date.now(), downloaded: false };
         writeSession(session);
         setRemaining(getRemainingMinutes(session.createdAt));
       } else {
@@ -144,7 +156,6 @@ export default function ImagePage() {
     a.href = imageUrl;
     a.download = `generated-image-${Date.now()}.png`;
     a.click();
-
     const session = readSession();
     if (session) {
       session.downloaded = true;
@@ -154,10 +165,17 @@ export default function ImagePage() {
     }
   }, [imageUrl]);
 
+  const handleReset = () => {
+    setAspectRatio(0);
+    setVisualStyle(null);
+    setNegativePrompt("");
+    setHighRes(false);
+  };
+
   return (
     <Layout title="Image Generator">
       <div className="flex-1 overflow-auto p-4 md:p-6 relative">
-        <div className="max-w-3xl mx-auto relative z-10">
+        <div className="max-w-6xl mx-auto relative z-10">
           {/* Page Header */}
           <motion.header
             initial={{ opacity: 0, y: 20 }}
@@ -176,127 +194,258 @@ export default function ImagePage() {
             </p>
           </motion.header>
 
-          {/* Input with gradient border */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="glass-panel rounded-2xl p-5 md:p-6 mb-6 relative"
-          >
-            <div className="relative">
-              <div className="absolute inset-[-2px] rounded-[18px] bg-gradient-to-r from-pink-500 to-violet-500 opacity-60" />
-              <div className="relative bg-[#111827]/90 backdrop-blur-xl rounded-2xl p-1">
-                <form onSubmit={handleSubmit} className="space-y-3">
-                  <textarea
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    placeholder="A futuristic city at sunset with flying cars and neon lights..."
-                    rows={3}
-                    className="w-full bg-transparent border-none rounded-xl px-4 py-3 text-on-surface placeholder:text-gray-500 focus:ring-0 outline-none resize-none text-base"
-                  />
-                  <div className="flex items-center justify-between px-2 pb-1">
-                    <div className="flex items-center gap-2 text-xs text-on-surface-variant">
-                      <span className="material-symbols-outlined text-[16px]">tips_and_updates</span>
-                      Be descriptive for best results
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={loading || !prompt.trim()}
-                      className="py-2.5 px-6 rounded-xl bg-gradient-to-r from-pink-500 to-violet-500 text-white font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-pink-500/20"
-                    >
-                      {loading ? (
-                        <>
-                          <span className="material-symbols-outlined animate-spin">progress_activity</span>
-                          Generating...
-                        </>
-                      ) : (
-                        <>
-                          <span className="material-symbols-outlined">auto_awesome</span>
-                          Generate
-                        </>
-                      )}
-                    </button>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Left — prompt + result */}
+            <div className="lg:col-span-8 flex flex-col gap-6">
+              {/* Prompt input */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
+                className="glass-panel rounded-2xl p-5 md:p-6"
+              >
+                <div className="relative">
+                  <div className="absolute inset-[-2px] rounded-[18px] bg-gradient-to-r from-pink-500 to-violet-500 opacity-60" />
+                  <div className="relative bg-[#111827]/90 backdrop-blur-xl rounded-2xl p-1">
+                    <form onSubmit={handleSubmit} className="space-y-3">
+                      <textarea
+                        value={prompt}
+                        onChange={(e) => setPrompt(e.target.value)}
+                        placeholder="Describe the image in detail. Specify subjects, lighting, environment, and mood..."
+                        rows={4}
+                        className="w-full bg-transparent border-none rounded-xl px-4 py-3 text-on-surface placeholder:text-gray-500 focus:ring-0 outline-none resize-none text-base"
+                      />
+                      <div className="flex items-center justify-between px-2 pb-1">
+                        <div className="flex items-center gap-2 text-xs text-on-surface-variant">
+                          <span className="material-symbols-outlined text-[16px]">tips_and_updates</span>
+                          {visualStyle && (
+                            <span className="px-2 py-0.5 rounded-full bg-secondary/10 border border-secondary/20 text-secondary text-[11px] font-semibold">
+                              {visualStyle}
+                            </span>
+                          )}
+                          {!visualStyle && "Be descriptive for best results"}
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={loading || !prompt.trim()}
+                          className="py-2.5 px-6 rounded-xl bg-gradient-to-r from-pink-500 to-violet-500 text-white font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-pink-500/20"
+                        >
+                          {loading ? (
+                            <>
+                              <span className="material-symbols-outlined animate-spin">progress_activity</span>
+                              Generating...
+                            </>
+                          ) : (
+                            <>
+                              <span className="material-symbols-outlined">auto_awesome</span>
+                              Generate
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </form>
                   </div>
-                </form>
-              </div>
+                </div>
+              </motion.div>
+
+              {/* Error */}
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="glass-panel rounded-2xl p-4 border-l-4 border-destructive"
+                >
+                  <p className="text-destructive">{error}</p>
+                </motion.div>
+              )}
+
+              {/* Result */}
+              {imageUrl && (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="glass-panel rounded-2xl p-5 md:p-6 relative overflow-hidden"
+                >
+                  <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-pink-500/5 rounded-full blur-3xl pointer-events-none" />
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 border-b border-white/[0.06] pb-4">
+                    <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface">
+                      Generated Image
+                    </h3>
+                    <div className="flex items-center gap-3">
+                      {remaining > 0 && !downloaded && (
+                        <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-secondary/10 text-secondary border border-secondary/20">
+                          Expires in {remaining}m
+                        </span>
+                      )}
+                      {downloaded && (
+                        <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-green-500/10 text-green-400 border border-green-500/20">
+                          Saved
+                        </span>
+                      )}
+                      <button
+                        onClick={handleDownload}
+                        className="flex items-center gap-1.5 text-sm font-semibold px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 text-on-surface hover:bg-white/10 hover:text-white transition-all"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">download</span>
+                        Download
+                      </button>
+                    </div>
+                  </div>
+                  <img src={imageUrl} alt="Generated" className="rounded-xl w-full border border-white/10" />
+                </motion.div>
+              )}
+
+              {/* Example prompts */}
+              {!imageUrl && !loading && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.3 }}
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                >
+                  {[
+                    "A cyberpunk street scene at night with neon reflections in puddles",
+                    "An astronaut riding a horse on Mars, digital art style",
+                    "A minimalist logo for a coffee shop, warm colors, flat design",
+                    "A magical forest with glowing mushrooms and fireflies",
+                  ].map((example) => (
+                    <button
+                      key={example}
+                      onClick={() => setPrompt(example)}
+                      className="text-left px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-on-surface-variant hover:bg-white/10 hover:text-on-surface hover:border-white/20 transition-all"
+                    >
+                      {example}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
             </div>
-          </motion.div>
 
-          {/* Error */}
-          {error && (
+            {/* Right — Advanced Settings */}
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="glass-panel rounded-2xl p-4 border-l-4 border-destructive mb-6"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.15 }}
+              className="lg:col-span-4"
             >
-              <p className="text-destructive">{error}</p>
-            </motion.div>
-          )}
-
-          {/* Result */}
-          {imageUrl && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="glass-panel rounded-2xl p-5 md:p-6 relative overflow-hidden"
-            >
-              <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-pink-500/5 rounded-full blur-3xl pointer-events-none" />
-
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 border-b border-white/[0.06] pb-4">
-                <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface">
-                  Generated Image
-                </h3>
-                <div className="flex items-center gap-3">
-                  {remaining > 0 && !downloaded && (
-                    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-secondary/10 text-secondary border border-secondary/20">
-                      Expires in {remaining}m
-                    </span>
-                  )}
-                  {downloaded && (
-                    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-green-500/10 text-green-400 border border-green-500/20">
-                      Saved
-                    </span>
-                  )}
+              <div className="glass-panel rounded-2xl p-5 flex flex-col gap-5 sticky top-24">
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
+                  <h3 className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-on-surface flex items-center gap-2">
+                    <span className="material-symbols-outlined text-secondary">tune</span>
+                    Advanced Settings
+                  </h3>
                   <button
-                    onClick={handleDownload}
-                    className="text-sm font-semibold bg-gradient-to-r from-pink-500 to-violet-500 bg-clip-text text-transparent hover:opacity-80 transition-opacity"
+                    onClick={handleReset}
+                    title="Reset to defaults"
+                    className="text-on-surface-variant hover:text-on-surface transition-colors"
                   >
-                    Download
+                    <span className="material-symbols-outlined text-[20px]">restart_alt</span>
                   </button>
                 </div>
-              </div>
-              <img
-                src={imageUrl}
-                alt="Generated"
-                className="rounded-xl w-full border border-white/10"
-              />
-            </motion.div>
-          )}
 
-          {/* Empty state examples */}
-          {!imageUrl && !loading && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.3 }}
-              className="grid grid-cols-1 sm:grid-cols-2 gap-3"
-            >
-              {[
-                "A cyberpunk street scene at night with neon reflections in puddles",
-                "An astronaut riding a horse on Mars, digital art style",
-                "A minimalist logo for a coffee shop, warm colors, flat design",
-                "A magical forest with glowing mushrooms and fireflies",
-              ].map((example) => (
-                <button
-                  key={example}
-                  onClick={() => setPrompt(example)}
-                  className="text-left px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-on-surface-variant hover:bg-white/10 hover:text-on-surface hover:border-white/20 transition-all"
-                >
-                  {example}
-                </button>
-              ))}
+                {/* Aspect Ratio */}
+                <div className="flex flex-col gap-3">
+                  <label className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-widest">
+                    Aspect Ratio
+                  </label>
+                  <div className="grid grid-cols-4 gap-2">
+                    {ASPECT_RATIOS.map((ratio, i) => (
+                      <button
+                        key={ratio.label}
+                        onClick={() => setAspectRatio(i)}
+                        className={`py-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all ${
+                          aspectRatio === i
+                            ? "border-primary/50 bg-primary/10 text-primary shadow-[0_0_10px_rgba(208,188,255,0.1)]"
+                            : "border-white/10 bg-surface-container/40 text-on-surface-variant hover:border-white/30 hover:text-on-surface"
+                        }`}
+                      >
+                        <div className={`border-2 border-current rounded-sm ${ratio.icon}`} />
+                        <span className="text-[10px] font-semibold">{ratio.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Visual Style */}
+                <div className="flex flex-col gap-3">
+                  <label className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-widest">
+                    Visual Style
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {VISUAL_STYLES.map((style) => (
+                      <button
+                        key={style}
+                        onClick={() => setVisualStyle(visualStyle === style ? null : style)}
+                        className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition-all ${
+                          visualStyle === style
+                            ? "border-secondary bg-secondary/10 text-secondary shadow-[0_0_10px_rgba(86,220,245,0.1)]"
+                            : "border-white/10 bg-surface-container/40 text-on-surface-variant hover:bg-white/5 hover:text-on-surface"
+                        }`}
+                      >
+                        {style}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Negative Prompt */}
+                <div className="flex flex-col gap-2">
+                  <label className="flex items-center justify-between text-[11px] font-semibold text-on-surface-variant uppercase tracking-widest">
+                    Negative Prompt
+                    <span
+                      className="material-symbols-outlined text-[16px] text-on-surface-variant/50 cursor-help normal-case"
+                      title="Describe what should NOT appear in the image"
+                    >
+                      info
+                    </span>
+                  </label>
+                  <textarea
+                    value={negativePrompt}
+                    onChange={(e) => setNegativePrompt(e.target.value)}
+                    placeholder="e.g. blurry, low quality, disfigured, text, watermarks..."
+                    rows={3}
+                    className="w-full bg-surface-container-lowest/50 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-on-surface placeholder:text-outline-variant/60 outline-none resize-none focus:border-secondary/50 focus:ring-1 focus:ring-secondary/20 transition-all"
+                  />
+                </div>
+
+                {/* Toggles */}
+                <div className="flex flex-col gap-3 pt-3 border-t border-white/[0.06]">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-on-surface">High Resolution</p>
+                      <p className="text-[11px] text-on-surface-variant">2× output size</p>
+                    </div>
+                    <button
+                      onClick={() => setHighRes(!highRes)}
+                      className={`w-11 h-6 rounded-full relative transition-colors duration-200 border ${
+                        highRes
+                          ? "bg-secondary/20 border-secondary"
+                          : "bg-surface-container-high border-white/10"
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-1 w-4 h-4 rounded-full transition-all duration-200 ${
+                          highRes
+                            ? "right-1 bg-secondary shadow-[0_0_8px_rgba(86,220,245,0.8)]"
+                            : "left-1 bg-on-surface-variant"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Summary */}
+                <div className="text-[11px] text-on-surface-variant/60 pt-1">
+                  Output: {(() => {
+                    const r = ASPECT_RATIOS[aspectRatio];
+                    const m = highRes ? 2 : 1;
+                    return `${Math.min(r.w * m, 2048)} × ${Math.min(r.h * m, 2048)}px`;
+                  })()}
+                </div>
+              </div>
             </motion.div>
-          )}
+          </div>
         </div>
       </div>
       <UsageBadge remaining={usage?.remaining ?? 0} limit={usage?.limit ?? 0} visible={showBadge} />

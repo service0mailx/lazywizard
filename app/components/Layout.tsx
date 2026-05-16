@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
-import { Menu, X, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Logo } from "./Logo";
 import { useChatStore } from "../hooks/useChat";
 import { useSessionStore } from "../hooks/useSessionStore";
@@ -24,21 +24,30 @@ const navItems = [
   { id: "history", label: "History", icon: "history", href: "/history" },
   { id: "billing", label: "Billing", icon: "receipt_long", href: "/billing" },
   { id: "chat", label: "AI Chat", icon: "forum", href: "/chat" },
-  { id: "image", label: "Image Generator", icon: "image", href: "/image" },
-  { id: "downloader", label: "Social Downloader", icon: "download", href: "/downloader" },
-  { id: "transcript", label: "Media Transcript", icon: "graphic_eq", href: "/transcript" },
-  { id: "spotify", label: "Spotify Downloader", icon: "music_note", href: "/spotify" },
+  { id: "prompt-builder", label: "Prompt Builder", icon: "auto_fix_high", href: "/prompt-builder" },
+  { id: "image", label: "Image Gen", icon: "image", href: "/image" },
+  { id: "downloader", label: "Downloader", icon: "download", href: "/downloader" },
+  { id: "transcript", label: "Transcribe", icon: "graphic_eq", href: "/transcript" },
+  { id: "spotify", label: "Spotify", icon: "music_note", href: "/spotify" },
   { id: "pricing", label: "Pricing", icon: "payments", href: "/pricing" },
+];
+
+const navSections: { label: string | null; ids: string[] }[] = [
+  { label: null, ids: ["dashboard", "history", "billing"] },
+  { label: "TOOLS", ids: ["chat", "prompt-builder", "image", "downloader", "transcript", "spotify"] },
+  { label: "ACCOUNT", ids: ["pricing"] },
 ];
 
 export function Layout({ children, onNewChat, title }: LayoutProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [sidebarReady, setSidebarReady] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, status } = useSession();
   const isAuthenticated = status === "authenticated";
+  // Keep layout space reserved during loading to prevent 256px content shift
+  const hasLayout = status !== "unauthenticated";
   const { clearMessages } = useChatStore();
   const { siteName, setSiteName, setLogoStyle } = useSessionStore();
   const { setLogo } = useLogoStore();
@@ -46,9 +55,9 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
   useGuestSession();
 
   useEffect(() => {
-    setMounted(true);
     const check = () => setIsMobile(window.innerWidth < 1024);
     check();
+    setSidebarReady(true);
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
@@ -106,13 +115,13 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
           onClick={() => setIsOpen(!isOpen)}
           aria-label="Toggle menu"
         >
-          {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          <span className="material-symbols-outlined text-[20px]">{isOpen ? "close" : "menu"}</span>
         </button>
       )}
 
       {/* Mobile overlay */}
       <AnimatePresence>
-        {isOpen && isAuthenticated && (
+        {isOpen && hasLayout && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -124,12 +133,10 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
         )}
       </AnimatePresence>
 
-      {/* Sidebar — authenticated users only */}
-      {isAuthenticated && <motion.aside
+      {/* Sidebar — shown while loading or authenticated */}
+      {hasLayout && <motion.aside
         initial={false}
-        animate={{
-          x: isMobile ? (isOpen ? 0 : -256) : 0,
-        }}
+        animate={sidebarReady ? { x: isMobile ? (isOpen ? 0 : -256) : 0 } : {}}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
         className={`fixed inset-y-0 left-0 z-50 w-64 flex flex-col ${
           isMobile ? (isOpen ? "translate-x-0" : "-translate-x-full") : "lg:translate-x-0"
@@ -148,7 +155,9 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
           <p className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-[0.12em] mb-1">
             Workspace
           </p>
-          <p className="text-sm text-secondary font-medium">Power User Mode</p>
+          <p className="text-sm text-secondary font-medium capitalize">
+            {session?.user?.plan ? `${session.user.plan} Plan` : "Free Plan"}
+          </p>
         </div>
 
         <div className="px-4 mb-4">
@@ -161,49 +170,61 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
           </button>
         </div>
 
-        <nav className="flex flex-col gap-1 px-3 flex-grow">
-          {navItems.map((item, index) => (
-            <motion.div
-              key={item.id}
-              initial={mounted ? { opacity: 0, x: -12 } : false}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.04, duration: 0.3 }}
-            >
-              <Link
-                href={item.href}
-                onClick={() => setIsOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ease-in-out text-[15px] ${
-                  isActive(item.href)
-                    ? "bg-primary-container/20 text-primary font-bold border-l-4 border-primary"
-                    : "text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary border-l-4 border-transparent"
-                }`}
-              >
-                <span
-                  className="material-symbols-outlined text-[22px]"
-                  style={isActive(item.href) ? { fontVariationSettings: "'FILL' 1" } : undefined}
-                >
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </Link>
-            </motion.div>
-          ))}
+        <nav className="flex flex-col px-3 flex-grow overflow-y-auto">
+          {navSections.map((section) => {
+            const sectionItems = navItems.filter((item) => section.ids.includes(item.id));
+            return (
+              <div key={section.label ?? "top"} className="mb-1">
+                {section.label && (
+                  <p className="text-[10px] font-bold text-on-surface-variant/40 uppercase tracking-[0.14em] px-4 pt-4 pb-1.5">
+                    {section.label}
+                  </p>
+                )}
+                {sectionItems.map((item, index) => (
+                  <motion.div
+                    key={item.id}
+                    initial={false}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.04, duration: 0.3 }}
+                  >
+                    <Link
+                      href={item.href}
+                      onClick={() => setIsOpen(false)}
+                      className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300 ease-in-out text-[14px] ${
+                        isActive(item.href)
+                          ? "bg-primary-container/20 text-primary font-bold border-l-4 border-primary"
+                          : "text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary border-l-4 border-transparent"
+                      }`}
+                    >
+                      <span
+                        className="material-symbols-outlined text-[20px]"
+                        style={isActive(item.href) ? { fontVariationSettings: "'FILL' 1" } : undefined}
+                      >
+                        {item.icon}
+                      </span>
+                      <span>{item.label}</span>
+                    </Link>
+                  </motion.div>
+                ))}
+              </div>
+            );
+          })}
           {isAuthenticated && session?.user?.isAdmin && (
             <motion.div
-              initial={mounted ? { opacity: 0, x: -12 } : false}
+              initial={false}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: navItems.length * 0.04, duration: 0.3 }}
             >
               <Link
                 href="/admin"
                 onClick={() => setIsOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ease-in-out text-[15px] ${
+                className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300 ease-in-out text-[14px] ${
                   pathname === "/admin"
                     ? "bg-error-container/20 text-error font-bold border-l-4 border-error"
                     : "text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary border-l-4 border-transparent"
                 }`}
               >
-                <span className="material-symbols-outlined text-[22px]">admin_panel_settings</span>
+                <span className="material-symbols-outlined text-[20px]">admin_panel_settings</span>
                 <span>Admin Panel</span>
               </Link>
             </motion.div>
@@ -223,20 +244,14 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
           )}
 
           <nav className="flex flex-col gap-1">
-            <a
+            <Link
+              href="/contact"
+              onClick={() => setIsOpen(false)}
               className="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary rounded-xl transition-all duration-300 ease-in-out text-[14px]"
-              href="#"
-            >
-              <span className="material-symbols-outlined text-[20px]">help</span>
-              Docs
-            </a>
-            <a
-              className="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-on-surface hover:bg-secondary-container/10 hover:text-secondary rounded-xl transition-all duration-300 ease-in-out text-[14px]"
-              href="#"
             >
               <span className="material-symbols-outlined text-[20px]">contact_support</span>
               Support
-            </a>
+            </Link>
           </nav>
 
           {isAuthenticated ? (
@@ -272,17 +287,17 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
       </motion.aside>}
 
       {/* Main content area — no sidebar margin for guests */}
-      <div className={`flex-1 flex flex-col min-w-0 relative overflow-hidden ${isAuthenticated ? "lg:ml-64" : ""}`}>
+      <div className={`flex-1 flex flex-col min-w-0 relative overflow-hidden ${hasLayout ? "lg:ml-64" : ""}`}>
         {/* Ambient glow orbs */}
         <div className="absolute w-[600px] h-[600px] bg-[radial-gradient(circle,rgba(110,56,255,0.10)_0%,transparent_70%)] rounded-full -top-[200px] -left-[200px] pointer-events-none z-0" />
         <div className="absolute w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(66,133,244,0.07)_0%,transparent_70%)] rounded-full top-[20%] -right-[200px] pointer-events-none z-0" />
         <div className="absolute w-[400px] h-[400px] bg-[radial-gradient(circle,rgba(110,56,255,0.07)_0%,transparent_70%)] rounded-full -bottom-[200px] left-[10%] pointer-events-none z-0" />
 
         {/* Top header — stitch design: h-[72px], px-6 py-4, surface/80 */}
-        <header className={`fixed top-0 left-0 w-full z-30 flex items-center justify-between px-4 lg:px-6 py-3 lg:py-4 bg-surface/80 backdrop-blur-lg border-b border-outline-variant/20 h-[60px] lg:h-[72px] ${isAuthenticated ? "lg:pl-64" : ""}`}>
+        <header className={`fixed top-0 left-0 w-full z-30 flex items-center justify-between px-4 lg:px-6 py-3 lg:py-4 bg-surface/80 backdrop-blur-lg border-b border-outline-variant/20 h-[60px] lg:h-[72px] ${hasLayout ? "lg:pl-64" : ""}`}>
           {/* Left — page title or logo */}
-          <div className={`flex items-center gap-3 min-w-0 ${isAuthenticated ? "ml-12 lg:ml-0" : ""}`}>
-            <Link href="/" className={`flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40 rounded-md ${isAuthenticated ? "lg:hidden" : ""}`} aria-label="Go to home">
+          <div className={`flex items-center gap-3 min-w-0 ${hasLayout ? "ml-12 lg:ml-0" : ""}`}>
+            <Link href="/" className={`flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40 rounded-md ${hasLayout ? "lg:hidden" : ""}`} aria-label="Go to home">
               <Logo className="w-6 h-6" />
               <span className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold tracking-tight text-primary">
                 {siteName}

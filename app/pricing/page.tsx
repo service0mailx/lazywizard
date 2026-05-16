@@ -89,7 +89,7 @@ export default function PricingPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto mb-20">
           {plans.map((plan, index) => (
             <motion.div
               key={plan.name}
@@ -131,6 +131,110 @@ export default function PricingPage() {
             </motion.div>
           ))}
         </div>
+        {/* Comparison Table */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="max-w-5xl mx-auto"
+        >
+          <h2 className="font-[family-name:var(--font-space-grotesk)] text-2xl font-bold text-on-surface text-center mb-8">
+            Full Feature Comparison
+          </h2>
+
+          <div className="glass-panel rounded-2xl overflow-hidden">
+            {/* Table header */}
+            <div className="grid grid-cols-4 border-b border-white/[0.07]">
+              <div className="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest" />
+              {plans.map((plan) => (
+                <div key={plan.name} className={`px-4 py-4 text-center ${plan.highlighted ? "bg-primary/5" : ""}`}>
+                  <p className={`text-sm font-bold ${plan.highlighted ? "text-primary" : "text-on-surface"}`}>{plan.name}</p>
+                  <p className="text-xs text-on-surface-variant mt-0.5">{plan.price}<span className="text-[10px]">/{plan.period.replace("/", "")}</span></p>
+                </div>
+              ))}
+            </div>
+
+            {/* Rows */}
+            {[
+              {
+                category: "Usage",
+                rows: [
+                  { label: "Daily requests", values: ["5 / day", "50 / day", "Unlimited"] },
+                  { label: "Usage resets", values: ["Daily", "Daily", "Never"] },
+                ],
+              },
+              {
+                category: "Tools",
+                rows: [
+                  { label: "AI Chat", values: [true, true, true] },
+                  { label: "Image Generator", values: [true, true, true] },
+                  { label: "Media Transcript", values: [true, true, true] },
+                  { label: "Social Downloader", values: [true, true, true] },
+                  { label: "Spotify Downloader", values: [true, true, true] },
+                  { label: "Prompt Builder", values: [true, true, true] },
+                ],
+              },
+              {
+                category: "Support & Access",
+                rows: [
+                  { label: "Basic support", values: [true, true, true] },
+                  { label: "Priority support", values: [false, true, true] },
+                  { label: "Early access to new tools", values: [false, true, true] },
+                  { label: "Lifetime updates", values: [false, false, true] },
+                ],
+              },
+            ].map((section) => (
+              <div key={section.category}>
+                <div className="px-6 py-2.5 bg-surface-container-low/40 border-b border-white/[0.05]">
+                  <span className="text-[10px] font-bold text-on-surface-variant/50 uppercase tracking-widest">{section.category}</span>
+                </div>
+                {section.rows.map((row, ri) => (
+                  <div
+                    key={row.label}
+                    className={`grid grid-cols-4 border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors ${ri === section.rows.length - 1 ? "border-white/[0.07]" : ""}`}
+                  >
+                    <div className="px-6 py-3.5 text-sm text-on-surface-variant flex items-center gap-2">
+                      {row.label}
+                    </div>
+                    {row.values.map((val, i) => (
+                      <div key={i} className={`px-4 py-3.5 flex items-center justify-center ${plans[i]?.highlighted ? "bg-primary/[0.03]" : ""}`}>
+                        {typeof val === "boolean" ? (
+                          val ? (
+                            <span className="material-symbols-outlined text-[18px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                          ) : (
+                            <span className="material-symbols-outlined text-[18px] text-on-surface-variant/25">remove</span>
+                          )
+                        ) : (
+                          <span className={`text-xs font-semibold ${i === 2 ? "text-primary" : i === 1 ? "text-secondary" : "text-on-surface-variant"}`}>{val}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ))}
+
+            {/* CTA row */}
+            <div className="grid grid-cols-4 border-t border-white/[0.07] bg-surface-container-low/20">
+              <div className="px-6 py-5" />
+              {plans.map((plan) => (
+                <div key={plan.name} className={`px-4 py-5 flex items-center justify-center ${plan.highlighted ? "bg-primary/5" : ""}`}>
+                  <a
+                    href={plan.href}
+                    className={`text-xs font-bold px-4 py-2 rounded-lg transition-all ${
+                      plan.highlighted
+                        ? "bg-primary text-on-primary hover:shadow-[0_0_12px_rgba(208,188,255,0.4)]"
+                        : "bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20"
+                    }`}
+                  >
+                    {plan.cta}
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
+        </motion.div>
+
       </div>
     </Layout>
   );
