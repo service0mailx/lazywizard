@@ -632,10 +632,10 @@ export default function HomePage() {
                 </p>
               </div>
               <Link
-                href="/pricing"
+                href={status === "authenticated" ? "/billing" : "/pricing"}
                 className="bg-gradient-to-r from-violet-500 to-blue-500 text-white font-semibold py-2.5 px-6 rounded-lg text-sm shrink-0 flex items-center gap-2 shadow-lg shadow-violet-500/20 hover:opacity-90 transition-opacity w-full md:w-auto justify-center"
               >
-                View Pricing
+                {status === "authenticated" ? "Upgrade Now" : "View Pricing"}
                 <span className="material-symbols-outlined text-[16px]">
                   chevron_right
                 </span>

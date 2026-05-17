@@ -204,7 +204,7 @@ export default function DashboardPage() {
                 {/* Upgrade CTA */}
                 {!isUnlimited && (
                   <Link
-                    href="/pricing"
+                    href="/billing"
                     className="shrink-0 px-5 py-3 rounded-full bg-primary text-on-primary text-sm font-bold whitespace-nowrap shadow-[0_0_15px_rgba(208,188,255,0.3)] hover:opacity-90 transition-opacity"
                   >
                     Upgrade for unlimited
@@ -229,7 +229,7 @@ export default function DashboardPage() {
                 >
                   <span className="material-symbols-outlined text-error text-[20px]">warning</span>
                   <p className="text-sm text-error flex-1">Running low — {usage?.remaining} use{usage?.remaining !== 1 ? "s" : ""} remaining today.</p>
-                  <Link href="/pricing" className="text-xs font-bold text-error hover:underline shrink-0">Upgrade</Link>
+                  <Link href="/billing" className="text-xs font-bold text-error hover:underline shrink-0">Upgrade</Link>
                 </motion.div>
               )}
             </motion.div>

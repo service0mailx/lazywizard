@@ -3,6 +3,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 interface UsageLimitModalProps {
   isOpen: boolean;
@@ -11,6 +12,8 @@ interface UsageLimitModalProps {
 
 export function UsageLimitModal({ isOpen, onClose }: UsageLimitModalProps) {
   const pathname = usePathname();
+  const { status } = useSession();
+  const isAuthenticated = status === "authenticated";
   const callbackUrl = encodeURIComponent(pathname);
 
   return (
@@ -45,20 +48,28 @@ export function UsageLimitModal({ isOpen, onClose }: UsageLimitModalProps) {
                 Daily Limit Reached
               </h2>
               <p className="text-on-surface-variant text-sm mb-6">
-                You&apos;ve used all your free uses today. Create a free account for 5 more daily uses, or upgrade for unlimited access.
+                {isAuthenticated
+                  ? "You\u2019ve used all your daily uses. Upgrade to Pro for more access."
+                  : "You\u2019ve used all your free uses today. Create a free account for 5 more daily uses, or upgrade for unlimited access."}
               </p>
 
               <div className="space-y-3">
-                <Link
-                  href={`/signup?callbackUrl=${callbackUrl}`}
-                  className="block w-full py-3 px-4 rounded-xl bg-primary text-on-primary font-semibold text-center hover:shadow-[0_0_15px_rgba(208,188,255,0.4)] transition-all active:scale-95"
-                >
-                  Create Free Account
-                </Link>
+                {!isAuthenticated && (
+                  <Link
+                    href={`/signup?callbackUrl=${callbackUrl}`}
+                    className="block w-full py-3 px-4 rounded-xl bg-primary text-on-primary font-semibold text-center hover:shadow-[0_0_15px_rgba(208,188,255,0.4)] transition-all active:scale-95"
+                  >
+                    Create Free Account
+                  </Link>
+                )}
 
                 <Link
-                  href="/pricing"
-                  className="block w-full py-3 px-4 rounded-xl bg-secondary/10 border border-secondary/25 text-secondary font-semibold text-center hover:bg-secondary/20 transition-all"
+                  href={isAuthenticated ? "/billing" : "/pricing"}
+                  className={`block w-full py-3 px-4 rounded-xl font-semibold text-center transition-all ${
+                    isAuthenticated
+                      ? "bg-primary text-on-primary hover:shadow-[0_0_15px_rgba(208,188,255,0.4)] active:scale-95"
+                      : "bg-secondary/10 border border-secondary/25 text-secondary hover:bg-secondary/20"
+                  }`}
                 >
                   Upgrade to Pro
                 </Link>

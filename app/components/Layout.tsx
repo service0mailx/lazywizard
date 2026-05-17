@@ -76,13 +76,19 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
   }, [setSiteName, setLogoStyle, setLogo]);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchIndex, setSearchIndex] = useState(-1);
   const searchRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const filteredItems = searchQuery.trim()
     ? navItems.filter((item) =>
         item.label.toLowerCase().includes(searchQuery.toLowerCase())
       )
     : [];
+
+  useEffect(() => {
+    setSearchIndex(-1);
+  }, [filteredItems.length]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -93,6 +99,22 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape") { setSearchQuery(""); return; }
+    if (!filteredItems.length) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setSearchIndex((i) => Math.min(i + 1, filteredItems.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setSearchIndex((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter" && searchIndex >= 0) {
+      e.preventDefault();
+      router.push(filteredItems[searchIndex].href);
+      setSearchQuery("");
+    }
+  };
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -151,24 +173,28 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
           </Link>
         </div>
 
-        <div className="mb-6 px-6">
-          <p className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-[0.12em] mb-1">
-            Workspace
-          </p>
-          <p className="text-sm text-secondary font-medium capitalize">
-            {session?.user?.plan ? `${session.user.plan} Plan` : "Free Plan"}
-          </p>
-        </div>
+        {isAuthenticated && (
+          <div className="mb-6 px-6">
+            <p className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-[0.12em] mb-1">
+              Workspace
+            </p>
+            <p className="text-sm text-secondary font-medium capitalize">
+              {session?.user?.plan ? `${session.user.plan} Plan` : "Free Plan"}
+            </p>
+          </div>
+        )}
 
-        <div className="px-4 mb-4">
-          <button
-            onClick={handleNewPrompt}
-            className="w-full py-2 px-4 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm flex items-center justify-center gap-2 hover:shadow-[0_0_15px_rgba(208,188,255,0.4)] transition-all active:scale-95"
-          >
-            <Plus className="h-4 w-4" />
-            New Prompt
-          </button>
-        </div>
+        {isAuthenticated && (
+          <div className="px-4 mb-4">
+            <button
+              onClick={handleNewPrompt}
+              className="w-full py-2 px-4 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm flex items-center justify-center gap-2 hover:shadow-[0_0_15px_rgba(208,188,255,0.4)] transition-all active:scale-95"
+            >
+              <Plus className="h-4 w-4" />
+              New Prompt
+            </button>
+          </div>
+        )}
 
         <nav className="flex flex-col px-3 flex-grow overflow-y-auto">
           {navSections.map((section) => {
@@ -180,7 +206,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
                     {section.label}
                   </p>
                 )}
-                {sectionItems.map((item, index) => (
+                {sectionItems.filter((item) => !(isAuthenticated && item.id === "pricing")).map((item, index) => (
                   <motion.div
                     key={item.id}
                     initial={false}
@@ -296,8 +322,8 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
         {/* Top header — stitch design: h-[72px], px-6 py-4, surface/80 */}
         <header className={`fixed top-0 left-0 w-full z-30 flex items-center justify-between px-4 lg:px-6 py-3 lg:py-4 bg-surface/80 backdrop-blur-lg border-b border-outline-variant/20 h-[60px] lg:h-[72px] ${hasLayout ? "lg:pl-64" : ""}`}>
           {/* Left — page title or logo */}
-          <div className={`flex items-center gap-3 min-w-0 ${hasLayout ? "ml-12 lg:ml-0" : ""}`}>
-            <Link href="/" className={`flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40 rounded-md ${hasLayout ? "lg:hidden" : ""}`} aria-label="Go to home">
+          <div className={`flex items-center gap-3 min-w-0 ${isAuthenticated ? "ml-12 lg:ml-0" : ""}`}>
+            <Link href="/" className={`flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40 rounded-md ${isAuthenticated ? "lg:hidden" : ""}`} aria-label="Go to home">
               <Logo className="w-6 h-6" />
               <span className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold tracking-tight text-primary">
                 {siteName}
@@ -319,23 +345,27 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
           <div ref={searchRef} className="hidden lg:flex flex-1 max-w-xl mx-8 relative">
             <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
             <input
+              ref={searchInputRef}
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
               placeholder="Search tools..."
               className="w-full bg-surface-container-low border border-white/[0.08] rounded-full py-2.5 pl-12 pr-4 text-sm text-on-surface placeholder:text-outline-variant focus:outline-none focus:border-secondary/50 focus:ring-1 focus:ring-secondary/50 transition-all"
             />
             {searchQuery && (
               <div className="absolute top-full left-0 right-0 mt-2 bg-surface-container-high/90 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-2xl overflow-hidden z-50 py-2">
                 {filteredItems.length > 0 ? (
-                  filteredItems.map((item) => (
+                  filteredItems.map((item, i) => (
                     <Link
                       key={item.id}
                       href={item.href}
                       onClick={() => setSearchQuery("")}
-                      className="flex items-center gap-3 px-4 py-2.5 text-on-surface hover:bg-white/[0.04] transition-colors text-sm"
+                      className={`flex items-center gap-3 px-4 py-2.5 text-on-surface transition-colors text-sm ${
+                        i === searchIndex ? "bg-white/[0.08] text-primary" : "hover:bg-white/[0.04]"
+                      }`}
                     >
-                      <span className="material-symbols-outlined text-on-surface-variant">{item.icon}</span>
+                      <span className={`material-symbols-outlined ${i === searchIndex ? "text-primary" : "text-on-surface-variant"}`}>{item.icon}</span>
                       <span>{item.label}</span>
                     </Link>
                   ))
@@ -352,9 +382,6 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
             <div className="hidden lg:flex items-center gap-2">
               {isAuthenticated ? (
                 <>
-                  <button className="w-9 h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-secondary hover:bg-surface-container transition-all active:scale-95">
-                    <span className="material-symbols-outlined text-[20px]">notifications</span>
-                  </button>
                   <Link
                     href="/user"
                     className={`w-9 h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center transition-all active:scale-95 ${

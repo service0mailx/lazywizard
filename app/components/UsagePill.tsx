@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 
 interface UsageData {
   remaining: number | null;
@@ -10,6 +11,8 @@ interface UsageData {
 }
 
 export function UsagePill({ className = "" }: { className?: string }) {
+  const { status } = useSession();
+  const isAuthenticated = status === "authenticated";
   const [usage, setUsage] = useState<UsageData | null>(null);
 
   useEffect(() => {
@@ -60,9 +63,9 @@ export function UsagePill({ className = "" }: { className?: string }) {
 
   return (
     <Link
-      href="/pricing"
+      href={isAuthenticated ? "/billing" : "/pricing"}
       className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-outline-variant/30 bg-surface-container/60 backdrop-blur-md text-xs sm:text-sm hover:border-primary/40 hover:bg-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40 ${className}`}
-      title={isLow ? "Running low — upgrade for more" : "View pricing"}
+      title={isLow ? "Running low — upgrade for more" : isAuthenticated ? "Manage plan" : "View pricing"}
     >
       <span className={`material-symbols-outlined text-[16px] ${isLow ? "text-warning animate-pulse" : "text-secondary"}`}>
         bolt
