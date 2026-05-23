@@ -5,10 +5,14 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { auth } from "@/lib/auth";
 import { checkUsage, trackUsage } from "@/lib/usage";
+import { detectPlatform, getYtdlpAuthArgs, getYtdlpRateLimitArgs } from "@/lib/ytdlp-auth";
 
 interface DownloadBody {
   url: string;
   format?: "mp4" | "mp3" | "best";
+  quality?: "best" | "1080" | "720" | "480";
+  noWatermark?: boolean;
+  subtitles?: boolean;
 }
 
 export async function POST(request: NextRequest) {
@@ -29,16 +33,23 @@ export async function POST(request: NextRequest) {
     }
 
     const body = (await request.json()) as DownloadBody;
-    const { url, format = "best" } = body;
+    const { url, format = "best", quality = "best", noWatermark = false, subtitles = false } = body;
 
     if (!url || typeof url !== "string") {
       return NextResponse.json({ error: "URL is required" }, { status: 400 });
     }
 
-    const outDir = mkdtempSync(join(tmpdir(), "aivault-dl-"));
+    const outDir = mkdtempSync(join(tmpdir(), "lazywizard-dl-"));
     const outTemplate = join(outDir, "download.%(ext)s");
 
+    const platform = detectPlatform(url);
+    const [authArgs, rateLimitArgs] = await Promise.all([
+      getYtdlpAuthArgs(platform),
+      getYtdlpRateLimitArgs(),
+    ]);
+
     const args: string[] = [
+      ...authArgs,
       url,
       "--no-playlist",
       "--quiet",
@@ -46,14 +57,21 @@ export async function POST(request: NextRequest) {
       "--no-progress",
       "-o", outTemplate,
       "--extractor-args", "youtube:player-js=node",
+      ...rateLimitArgs,
     ];
+
+    if (noWatermark) {
+      args.push("--extractor-args", "tiktok:no_watermark=1");
+    }
 
     if (format === "mp3") {
       args.push("-f", "bestaudio", "-x", "--audio-format", "mp3", "--audio-quality", "192K");
-    } else if (format === "mp4") {
-      args.push("-f", "bestvideo*+bestaudio/best", "--merge-output-format", "mp4");
     } else {
-      args.push("-f", "bestvideo*+bestaudio/best", "--merge-output-format", "mp4");
+      const heightFilter = quality !== "best" ? `[height<=${quality}]` : "";
+      args.push("-f", `bestvideo${heightFilter}+bestaudio/best`, "--merge-output-format", "mp4");
+      if (subtitles) {
+        args.push("--write-auto-sub", "--embed-subs", "--sub-lang", "en");
+      }
     }
 
     trackUsage({ userId, guestSessionId, guestIp, tool: "download", isAdmin }).catch(() => {});

@@ -22,11 +22,11 @@ interface ChatStore {
   clearMessages: () => void;
 }
 
-const SESSION_KEY = "aivault-chat-session";
+const SESSION_KEY = "lazywizard-chat-session";
 
 function getTTLFromLocalStorage(): number {
   try {
-    const raw = localStorage.getItem("aivault-session-config");
+    const raw = localStorage.getItem("lazywizard-session-config");
     if (raw) {
       const data = JSON.parse(raw);
       return data?.state?.sessionTTL ?? 10;

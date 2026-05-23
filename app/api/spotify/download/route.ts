@@ -5,6 +5,7 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { auth } from "@/lib/auth";
 import { checkUsage, trackUsage } from "@/lib/usage";
+import { getYtdlpAuthArgs, getYtdlpRateLimitArgs } from "@/lib/ytdlp-auth";
 
 interface Track {
   name: string;
@@ -33,7 +34,12 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { tracks, convertToMp3 } = body as { tracks: Track[]; convertToMp3?: boolean };
+    const { tracks, convertToMp3, audioQuality } = body as {
+      tracks: Track[];
+      convertToMp3?: boolean;
+      audioQuality?: "128K" | "192K" | "256K" | "320K";
+    };
+    const quality = audioQuality || "192K";
 
     if (!Array.isArray(tracks) || tracks.length === 0) {
       return NextResponse.json({ error: "No tracks provided" }, { status: 400 });
@@ -44,7 +50,13 @@ export async function POST(request: NextRequest) {
       const track = tracks[0];
       const query = `${track.name} ${track.artists.map((a) => a.name).join(" ")}`;
 
+      const [authArgs, rateLimitArgs] = await Promise.all([
+        getYtdlpAuthArgs("youtube"),
+        getYtdlpRateLimitArgs(),
+      ]);
+
       const args: string[] = [
+        ...authArgs,
         "ytsearch1:" + query,
         "-o", "-",
         "--no-playlist",
@@ -52,9 +64,10 @@ export async function POST(request: NextRequest) {
         "--no-warnings",
         "--no-progress",
         "--extractor-args", "youtube:player-js=node",
+        ...rateLimitArgs,
       ];
       if (convertToMp3) {
-        args.push("-x", "--audio-format", "mp3", "--audio-quality", "192K");
+        args.push("-x", "--audio-format", "mp3", "--audio-quality", quality);
       } else {
         args.push("-f", "ba");
       }
@@ -107,8 +120,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Multiple tracks -> download each, tar.gz them
-    const outDir = mkdtempSync(join(tmpdir(), "aivault-spotify-"));
+    const outDir = mkdtempSync(join(tmpdir(), "lazywizard-spotify-"));
     const results: { name: string; status: "done" | "failed"; error?: string }[] = [];
+
+    const [batchAuthArgs, batchRateLimitArgs] = await Promise.all([
+      getYtdlpAuthArgs("youtube"),
+      getYtdlpRateLimitArgs(),
+    ]);
 
     const concurrency = 2;
     for (let i = 0; i < tracks.length; i += concurrency) {
@@ -118,15 +136,17 @@ export async function POST(request: NextRequest) {
           const query = `${track.name} ${track.artists.map((a) => a.name).join(" ")}`;
           const outTemplate = join(outDir, safeFilename(track.name) + ".%(ext)s");
           const args: string[] = [
+            ...batchAuthArgs,
             "ytsearch1:" + query,
             "-o", outTemplate,
             "--no-playlist",
             "--quiet",
             "--no-warnings",
             "--extractor-args", "youtube:player-js=node",
+            ...batchRateLimitArgs,
           ];
           if (convertToMp3) {
-            args.push("-x", "--audio-format", "mp3", "--audio-quality", "192K");
+            args.push("-x", "--audio-format", "mp3", "--audio-quality", quality);
           } else {
             args.push("-f", "ba");
           }
@@ -152,7 +172,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "All downloads failed", results }, { status: 500 });
     }
 
-    const archivePath = join(tmpdir(), `aivault-spotify-${Date.now()}.tar.gz`);
+    const archivePath = join(tmpdir(), `lazywizard-spotify-${Date.now()}.tar.gz`);
     await new Promise<void>((resolve, reject) => {
       const proc = spawn("tar", ["-czf", archivePath, "-C", outDir, "."], { stdio: "ignore" });
       proc.on("close", (code) => {

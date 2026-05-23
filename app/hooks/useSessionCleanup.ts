@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useSessionStore, isExpired } from "./useSessionStore";
 
-const CHAT_KEY = "aivault-chat-session";
-const IMAGE_KEY = "aivault-image-session";
+const CHAT_KEY = "lazywizard-chat-session";
+const IMAGE_KEY = "lazywizard-image-session";
 
 function cleanupSessionStorage(ttl: number) {
   if (ttl <= 0) return;

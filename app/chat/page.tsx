@@ -217,13 +217,10 @@ function ChatContent() {
         <div className="shrink-0 h-10 border-b border-white/[0.05] flex items-center px-4 md:px-6 gap-3 bg-surface/40 backdrop-blur-sm">
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_6px_rgba(86,220,245,0.9)] animate-pulse" />
-            <span className="text-[11px] font-semibold text-secondary/80 uppercase tracking-wider">AIVault Core Online</span>
+            <span className="text-[11px] font-semibold text-secondary/80 uppercase tracking-wider">LazyWizard Core Online</span>
           </div>
           <div className="h-3 w-px bg-white/10" />
-          <span className="text-[11px] text-on-surface-variant/50">AIVault Core</span>
-          <div className="ml-auto">
-            <UsageBadge remaining={usage?.remaining ?? 0} limit={usage?.limit ?? 0} visible={showBadge} />
-          </div>
+          <span className="text-[11px] text-on-surface-variant/50">LazyWizard Core</span>
         </div>
 
         <ScrollArea className="flex-1 relative z-10">
@@ -287,6 +284,7 @@ function ChatContent() {
 
         <MessageInput onSend={handleSend} onAction={handleAction} isLoading={isLoading} />
       </div>
+      <UsageBadge remaining={usage?.remaining ?? 0} limit={usage?.limit ?? 0} visible={showBadge} />
       <UsageLimitModal isOpen={showModal} onClose={() => setShowModal(false)} />
     </Layout>
   );

@@ -16,27 +16,19 @@ export async function POST(request: NextRequest) {
   if (!session?.user?.isAdmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  const { siteName, logoStyle, planPrices } = await request.json();
-  if (siteName !== undefined) {
-    await prisma.siteConfig.upsert({
-      where: { key: "siteName" },
-      update: { value: siteName },
-      create: { key: "siteName", value: siteName },
-    });
-  }
-  if (logoStyle !== undefined) {
-    await prisma.siteConfig.upsert({
-      where: { key: "logoStyle" },
-      update: { value: logoStyle },
-      create: { key: "logoStyle", value: logoStyle },
-    });
-  }
-  if (planPrices !== undefined) {
-    await prisma.siteConfig.upsert({
-      where: { key: "planPrices" },
-      update: { value: planPrices },
-      create: { key: "planPrices", value: planPrices },
-    });
+  const body = await request.json();
+  const ALLOWED_KEYS = [
+    "siteName", "logoStyle", "planPrices",
+    "emailProvider", "smtpHost", "smtpPort", "smtpUser", "smtpPass", "emailFrom", "resendApiKey",
+  ];
+  for (const key of ALLOWED_KEYS) {
+    if (body[key] !== undefined) {
+      await prisma.siteConfig.upsert({
+        where: { key },
+        update: { value: body[key] },
+        create: { key, value: body[key] },
+      });
+    }
   }
   return NextResponse.json({ success: true });
 }

@@ -12,10 +12,14 @@ function LoginForm() {
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState("");
+  const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
   const handleSubmit = async (data: { email: string; password: string }) => {
     setLoading(true);
     setError("");
+    setUnverifiedEmail("");
+    setResendState("idle");
 
     try {
       const result = await signIn("credentials", {
@@ -25,25 +29,95 @@ function LoginForm() {
         callbackUrl,
       });
 
-      if (result?.error) {
-        if (result.error === "CredentialsSignin") {
+      if (!result || result.ok === false || result.error) {
+        const errCode = result?.error ?? "CredentialsSignin";
+        if (errCode === "CredentialsSignin") {
           setError("Invalid email or password");
-        } else if (result.error === "ACCOUNT_SUSPENDED") {
+        } else if (errCode === "ACCOUNT_SUSPENDED") {
           setError("Your account has been suspended. Contact support.");
+        } else if (errCode === "EMAIL_NOT_VERIFIED") {
+          setUnverifiedEmail(data.email);
         } else {
-          setError(result.error);
+          setError("Login failed. Please try again.");
         }
         setLoading(false);
         return;
       }
 
-      window.location.href = callbackUrl;
+      window.location.href = result.url ?? callbackUrl;
     } catch (e: any) {
-      console.error("Login error:", e);
-      setError(e?.message || "An unexpected error occurred. Please try again.");
+      const msg = e?.message ?? "";
+      if (msg.includes("ACCOUNT_SUSPENDED")) {
+        setError("Your account has been suspended. Contact support.");
+      } else if (msg.includes("EMAIL_NOT_VERIFIED")) {
+        setUnverifiedEmail("");
+        setError("Please verify your email first.");
+      } else if (msg.includes("CredentialsSignin") || msg.includes("credentials")) {
+        setError("Invalid email or password");
+      } else {
+        setError("Login failed. Please try again.");
+      }
       setLoading(false);
     }
   };
+
+  const handleResend = async () => {
+    setResendState("sending");
+    try {
+      const res = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: unverifiedEmail }),
+      });
+      setResendState(res.ok ? "sent" : "error");
+    } catch {
+      setResendState("error");
+    }
+  };
+
+  if (unverifiedEmail) {
+    return (
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md relative z-10">
+        <div className="relative">
+          <div className="absolute inset-[-2px] rounded-[18px] bg-gradient-to-r from-violet-500 to-blue-500 opacity-60" />
+          <div className="relative glass-panel rounded-2xl p-8 md:p-10 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center mx-auto mb-5">
+              <span className="material-symbols-outlined text-amber-400 text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>mark_email_unread</span>
+            </div>
+            <h2 className="font-[family-name:var(--font-space-grotesk)] text-xl font-bold text-on-surface mb-2">Email Not Verified</h2>
+            <p className="text-on-surface-variant text-sm mb-1">
+              You need to verify <span className="text-on-surface font-medium">{unverifiedEmail}</span> before signing in.
+            </p>
+            <p className="text-on-surface-variant/60 text-xs mb-6">Check your inbox for the original link, or resend below.</p>
+
+            {resendState === "sent" ? (
+              <div className="p-3 rounded-xl bg-emerald-400/10 border border-emerald-400/20 text-emerald-400 text-sm mb-4">
+                New verification link sent! Check your inbox.
+              </div>
+            ) : resendState === "error" ? (
+              <div className="p-3 rounded-xl bg-red-400/10 border border-red-400/20 text-red-400 text-sm mb-4">
+                Failed to resend. Please try again or contact support.
+              </div>
+            ) : null}
+
+            <button
+              onClick={handleResend}
+              disabled={resendState === "sending" || resendState === "sent"}
+              className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-violet-500 to-blue-500 text-white font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 mb-3"
+            >
+              {resendState === "sending" ? "Sending…" : resendState === "sent" ? "Email Sent ✓" : "Resend Verification Email"}
+            </button>
+            <button
+              onClick={() => { setUnverifiedEmail(""); setResendState("idle"); }}
+              className="w-full py-2.5 px-4 rounded-xl bg-surface-container-high text-on-surface-variant text-sm font-medium hover:text-on-surface transition-colors"
+            >
+              Back to Login
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    );
+  }
 
   return (
     <AuthCard mode="login" onSubmit={handleSubmit} error={error} loading={loading} />

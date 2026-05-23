@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Layout } from "../components/Layout";
 import { useActivityStore, formatTimeAgo, activityIconMap } from "../hooks/useActivityStore";
+import { useActivitySync } from "../hooks/useActivitySync";
 
 interface UsageData {
   total: number;
@@ -13,6 +14,16 @@ interface UsageData {
   limit: number | null;
   remaining: number | null;
   tier: string;
+}
+
+interface ConversionJobEntry {
+  id: string;
+  type: string;
+  status: string;
+  originalName: string;
+  outputFiles: { name: string; mime: string; label: string; key: string }[];
+  expiresIn: number;
+  createdAt: string;
 }
 
 const quickActions = [
@@ -39,11 +50,72 @@ const activityColor = (type: string) => {
   return "text-secondary group-hover:border-secondary/30";
 };
 
+function convTypeLabel(type: string) {
+  if (type === "video-converter") return "Video";
+  if (type === "document-converter") return "Document";
+  if (type === "vocal-remover") return "Vocal Stems";
+  if (type === "transcript") return "Transcript";
+  if (type === "subtitle") return "Subtitles";
+  return type;
+}
+
+function convTypeIcon(type: string) {
+  if (type === "video-converter") return "video_settings";
+  if (type === "document-converter") return "description";
+  if (type === "vocal-remover") return "music_off";
+  if (type === "transcript") return "graphic_eq";
+  if (type === "subtitle") return "subtitles";
+  return "sync";
+}
+
+function convTypeColor(type: string) {
+  if (type === "video-converter") return "text-orange-400";
+  if (type === "document-converter") return "text-emerald-400";
+  if (type === "vocal-remover") return "text-emerald-400";
+  if (type === "transcript") return "text-amber-400";
+  if (type === "subtitle") return "text-amber-400";
+  return "text-on-surface-variant";
+}
+
+function formatExpiry(secs: number) {
+  if (secs <= 0) return "Expired";
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 export default function DashboardPage() {
   const { data: session } = useSession();
   const [usage, setUsage] = useState<UsageData | null>(null);
-  const { activities } = useActivityStore();
+  const [convJobs, setConvJobs] = useState<ConversionJobEntry[]>([]);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const { activities, loading: activityLoading } = useActivityStore();
+  useActivitySync();
   const recent = activities.slice(0, 6);
+
+  const fetchJobs = () => {
+    fetch("/api/my-jobs")
+      .then((r) => r.json())
+      .then((d) => { if (d.jobs) setConvJobs(d.jobs); })
+      .catch(() => {});
+  };
+
+  // Auto-refresh every 8s while any job is processing
+  useEffect(() => {
+    if (!convJobs.some((j) => j.status === "processing")) return;
+    const t = setInterval(fetchJobs, 8000);
+    return () => clearInterval(t);
+  }, [convJobs]);
+
+  const handleCancel = async (jobId: string) => {
+    setCancellingId(jobId);
+    try {
+      await fetch(`/api/my-jobs?jobId=${jobId}`, { method: "DELETE" });
+      setConvJobs((prev) => prev.filter((j) => j.id !== jobId));
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   useEffect(() => {
     fetch("/api/usage/today")
@@ -52,6 +124,7 @@ export default function DashboardPage() {
         if (!data.error) setUsage(data);
       })
       .catch(() => {});
+    fetchJobs();
   }, []);
 
   const isUnlimited = usage
@@ -132,6 +205,111 @@ export default function DashboardPage() {
               </div>
             ))}
           </motion.div>
+
+          {/* Recent Conversions — above fold, only when there are jobs */}
+          {convJobs.length > 0 && (
+            <motion.section
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.08 }}
+              className="glass-panel rounded-2xl p-5 md:p-6 mb-4 md:mb-6"
+            >
+              <div className="flex items-center gap-2 mb-4">
+                <span className="material-symbols-outlined text-secondary text-xl">sync_alt</span>
+                <h2 className="font-[family-name:var(--font-space-grotesk)] font-semibold text-on-surface text-base">
+                  Recent Conversions
+                </h2>
+                {convJobs.some((j) => j.status === "processing") && (
+                  <span className="ml-auto text-[11px] text-amber-400 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[13px] animate-spin">progress_activity</span>
+                    Updating...
+                  </span>
+                )}
+              </div>
+              <div className="space-y-2">
+                {convJobs.map((job) => (
+                  <div
+                    key={job.id}
+                    className="flex items-center gap-3 p-3 rounded-xl bg-surface-container/50 border border-white/[0.04]"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/[0.06] flex items-center justify-center shrink-0">
+                      <span className={`material-symbols-outlined text-base ${convTypeColor(job.type)}`}>
+                        {convTypeIcon(job.type)}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm text-on-surface truncate">{job.originalName}</p>
+                      <p className="text-xs text-on-surface-variant mt-0.5">
+                        {convTypeLabel(job.type)}
+                        {job.status === "done" && job.expiresIn > 0 && (
+                          <span className={`ml-2 ${job.expiresIn < 120 ? "text-amber-400" : ""}`}>
+                            · expires {formatExpiry(job.expiresIn)}
+                          </span>
+                        )}
+                        {job.status === "processing" && <span className="ml-2 text-amber-400">· in progress</span>}
+                        {job.status === "error" && <span className="ml-2 text-destructive">· failed</span>}
+                      </p>
+                    </div>
+                    {job.status === "done" && job.outputFiles.length > 0 && job.expiresIn > 0 && (
+                      <div className="flex gap-1.5 shrink-0">
+                        {job.outputFiles.map((f) => (
+                          <a
+                            key={f.key}
+                            href={
+                              job.type === "vocal-remover"
+                                ? `/api/vocal-remover?jobId=${job.id}&download=${f.key}`
+                                : job.type === "video-converter"
+                                ? `/api/video-converter?jobId=${job.id}&action=download`
+                                : job.type === "document-converter"
+                                ? `/api/document-converter?jobId=${job.id}&action=download`
+                                : job.type === "transcript"
+                                ? `/api/transcript?jobId=${job.id}&download=1`
+                                : `/api/subtitle?jobId=${job.id}&download=1`
+                            }
+                            download={f.name}
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-secondary/10 border border-secondary/20 text-secondary hover:bg-secondary/20 transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-[12px]">download</span>
+                            {f.label}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                    {job.status === "processing" && (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="material-symbols-outlined text-[14px] text-amber-400 animate-spin">progress_activity</span>
+                        <Link
+                          href={
+                            job.type === "transcript"
+                              ? `/transcript?resume=${job.id}`
+                              : job.type === "subtitle"
+                              ? `/subtitle?resume=${job.id}`
+                              : `/${job.type}`
+                          }
+                          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 text-on-surface-variant hover:bg-white/10 transition-colors"
+                        >
+                          <span className="material-symbols-outlined text-[12px]">open_in_new</span>
+                          View
+                        </Link>
+                        <button
+                          onClick={() => handleCancel(job.id)}
+                          disabled={cancellingId === job.id}
+                          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold bg-destructive/10 border border-destructive/20 text-destructive hover:bg-destructive/20 transition-colors disabled:opacity-50"
+                          title="Cancel job"
+                        >
+                          {cancellingId === job.id
+                            ? <span className="material-symbols-outlined text-[12px] animate-spin">progress_activity</span>
+                            : <span className="material-symbols-outlined text-[12px]">close</span>
+                          }
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </motion.section>
+          )}
 
           {/* Bento Grid */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6">
@@ -331,7 +509,11 @@ export default function DashboardPage() {
                 </Link>
               </div>
 
-              {recent.length === 0 ? (
+              {activityLoading ? (
+                <div className="glass-panel rounded-2xl flex items-center justify-center py-14 border border-white/[0.06]">
+                  <span className="material-symbols-outlined animate-spin text-2xl text-on-surface-variant/40">progress_activity</span>
+                </div>
+              ) : recent.length === 0 ? (
                 <div className="glass-panel rounded-2xl flex flex-col items-center justify-center py-14 text-center border border-white/[0.06]">
                   <div className="w-14 h-14 rounded-full bg-surface-container border border-white/[0.08] flex items-center justify-center mb-4">
                     <span className="material-symbols-outlined text-3xl text-outline-variant/50">history</span>
@@ -382,6 +564,7 @@ export default function DashboardPage() {
                 </div>
               )}
             </motion.div>
+
 
           </div>
         </div>

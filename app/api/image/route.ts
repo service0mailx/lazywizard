@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { prompt, width, height, seed } = body;
+    const { prompt, negativePrompt, width, height, seed } = body;
 
     const headers = getStarnestHeaders({ "Content-Type": "application/json" });
 
@@ -31,25 +31,43 @@ export async function POST(request: NextRequest) {
       responseFormat: "b64",
     };
     if (seed) payload.seed = seed;
+    if (negativePrompt) payload.negativePrompt = negativePrompt;
 
     const res = await starnestFetch("/api/image-generator", {
       method: "POST",
       headers,
       body: JSON.stringify(payload),
       fallback: true,
+      retryInternal: true,
     });
 
     const data = await res.json();
+
+    if (!res.ok) {
+      const msg = data.error || data.message || `Image API error (${res.status})`;
+      return NextResponse.json({ error: msg }, { status: 502 });
+    }
 
     let imageUrl = "";
     if (data.data && typeof data.data === "string" && data.data.length > 100) {
       imageUrl = `data:image/png;base64,${data.data}`;
     } else if (typeof data.data === "object" && data.data?.data) {
       imageUrl = `data:image/png;base64,${data.data.data}`;
+    } else if (typeof data.url === "string") {
+      imageUrl = data.url;
+    } else if (typeof data.imageUrl === "string") {
+      imageUrl = data.imageUrl;
+    }
+
+    if (!imageUrl) {
+      return NextResponse.json(
+        { error: "No image in response", raw: data },
+        { status: 502 }
+      );
     }
 
     await trackUsage({ userId, guestSessionId, guestIp, tool: "image", isAdmin });
-    return NextResponse.json({ imageUrl, raw: data });
+    return NextResponse.json({ imageUrl });
   } catch (error: any) {
     return NextResponse.json(
       { error: error.message || "Failed to generate image" },

@@ -8,7 +8,7 @@ export const TIERS = {
   lifetime: { limit: PLAN_LIMITS.lifetime },
 };
 
-export type ToolType = "chat" | "image" | "transcript" | "download" | "spotify" | "search" | "upload";
+export type ToolType = "chat" | "image" | "image-tools" | "transcript" | "download" | "spotify" | "search" | "upload" | "video-converter" | "document-converter" | "subtitle" | "script-writer" | "repurpose" | "vocal-remover";
 
 function getToday(): string {
   return new Date().toISOString().split("T")[0];

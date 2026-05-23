@@ -16,20 +16,20 @@ interface ImageSession {
   downloaded: boolean;
 }
 
-const IMAGE_KEY = "aivault-image-session";
+const IMAGE_KEY = "lazywizard-image-session";
 
 const ASPECT_RATIOS = [
-  { label: "1:1", w: 1024, h: 1024, icon: "w-6 h-6" },
-  { label: "3:2", w: 1536, h: 1024, icon: "w-6 h-4" },
-  { label: "16:9", w: 1792, h: 1024, icon: "w-6 h-3" },
-  { label: "9:16", w: 1024, h: 1792, icon: "w-4 h-6" },
+  { label: "1:1",  w: 1024, h: 1024, icon: "w-6 h-6", hint: null },
+  { label: "3:2",  w: 1024, h: 1024, icon: "w-6 h-4", hint: "landscape 3:2 composition, wide frame" },
+  { label: "16:9", w: 1024, h: 1024, icon: "w-6 h-3", hint: "cinematic 16:9 widescreen composition" },
+  { label: "9:16", w: 1024, h: 1024, icon: "w-4 h-6", hint: "portrait 9:16 vertical composition, tall frame" },
 ] as const;
 
 const VISUAL_STYLES = ["Cinematic", "Photorealistic", "Anime", "Digital Art", "Minimalist"] as const;
 
 function getTTLFromLocalStorage(): number {
   try {
-    const raw = localStorage.getItem("aivault-session-config");
+    const raw = localStorage.getItem("lazywizard-session-config");
     if (raw) {
       const data = JSON.parse(raw);
       return data?.state?.sessionTTL ?? 10;
@@ -119,11 +119,14 @@ export default function ImagePage() {
     setRemaining(-1);
 
     const ratio = ASPECT_RATIOS[aspectRatio];
-    const multiplier = highRes ? 2 : 1;
-    const width = Math.min(ratio.w * multiplier, 2048);
-    const height = Math.min(ratio.h * multiplier, 2048);
+    const width = 1024;
+    const height = 1024;
 
-    const fullPrompt = visualStyle ? `${prompt.trim()}, ${visualStyle} style` : prompt.trim();
+    const parts = [prompt.trim()];
+    if (ratio.hint) parts.push(ratio.hint);
+    if (visualStyle) parts.push(`${visualStyle} style`);
+    if (highRes) parts.push("highly detailed, ultra high quality");
+    const fullPrompt = parts.join(", ");
 
     try {
       const res = await fetch("/api/image", {

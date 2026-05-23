@@ -12,14 +12,28 @@ interface Plan {
   highlight?: boolean;
 }
 
+const PLAN_RANK: Record<string, number> = { free: 0, pro: 1, lifetime: 2 };
+
 interface PlanCardProps {
   plan: Plan;
   isCurrent: boolean;
-  onUpgrade: () => void;
+  currentPlanId: string;
+  onSelect: () => void;
   index: number;
 }
 
-export function PlanCard({ plan, isCurrent, onUpgrade, index }: PlanCardProps) {
+export function PlanCard({ plan, isCurrent, currentPlanId, onSelect, index }: PlanCardProps) {
+  const isDowngrade = PLAN_RANK[plan.id] < PLAN_RANK[currentPlanId];
+  const isLifetimeCurrent = currentPlanId === "lifetime";
+  // Can't upgrade from lifetime, can't select free directly (use Stripe portal to cancel)
+  const isDisabled = isCurrent || isLifetimeCurrent || (isDowngrade && plan.id === "free");
+
+  const ctaLabel = isCurrent
+    ? "Current Plan"
+    : isDowngrade
+      ? `Downgrade to ${plan.name}`
+      : `Upgrade to ${plan.name}`;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -60,19 +74,25 @@ export function PlanCard({ plan, isCurrent, onUpgrade, index }: PlanCardProps) {
         ))}
       </ul>
 
-      <button
-        disabled={isCurrent}
-        onClick={onUpgrade}
-        className={`w-full py-2.5 rounded-xl text-sm font-semibold transition-all ${
-          isCurrent
-            ? "bg-surface-container-high text-on-surface-variant cursor-not-allowed"
-            : plan.highlight
-              ? "bg-primary text-on-primary hover:shadow-[0_0_20px_rgba(208,188,255,0.4)]"
-              : "bg-surface-container-high text-on-surface hover:bg-surface-container-highest border border-white/[0.06]"
-        }`}
-      >
-        {isCurrent ? "Current Plan" : `Upgrade to ${plan.name}`}
-      </button>
+      {isDowngrade && plan.id === "free" && !isCurrent ? (
+        <p className="text-xs text-center text-on-surface-variant/60 py-2">
+          Cancel via &ldquo;Manage Subscription&rdquo; to downgrade to Free
+        </p>
+      ) : (
+        <button
+          disabled={isDisabled}
+          onClick={onSelect}
+          className={`w-full py-2.5 rounded-xl text-sm font-semibold transition-all ${
+            isDisabled
+              ? "bg-surface-container-high text-on-surface-variant cursor-not-allowed"
+              : plan.highlight
+                ? "bg-primary text-on-primary hover:shadow-[0_0_20px_rgba(208,188,255,0.4)]"
+                : "bg-surface-container-high text-on-surface hover:bg-surface-container-highest border border-white/[0.06]"
+          }`}
+        >
+          {ctaLabel}
+        </button>
+      )}
     </motion.div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -26,22 +26,29 @@ const navItems = [
   { id: "chat", label: "AI Chat", icon: "forum", href: "/chat" },
   { id: "prompt-builder", label: "Prompt Builder", icon: "auto_fix_high", href: "/prompt-builder" },
   { id: "image", label: "Image Gen", icon: "image", href: "/image" },
+  { id: "image-tools", label: "Image Tools", icon: "photo_size_select_large", href: "/image-tools" },
+  { id: "video-converter", label: "Video Converter", icon: "video_settings", href: "/video-converter" },
+  { id: "document-converter", label: "Doc Converter", icon: "description", href: "/document-converter" },
   { id: "downloader", label: "Downloader", icon: "download", href: "/downloader" },
   { id: "transcript", label: "Transcribe", icon: "graphic_eq", href: "/transcript" },
   { id: "spotify", label: "Spotify", icon: "music_note", href: "/spotify" },
+  { id: "subtitle", label: "Subtitles", icon: "subtitles", href: "/subtitle" },
+  { id: "script-writer", label: "Script Writer", icon: "edit_note", href: "/script-writer" },
+  { id: "repurpose", label: "Repurpose", icon: "recycling", href: "/repurpose" },
+  { id: "vocal-remover", label: "Vocal Remover", icon: "music_off", href: "/vocal-remover" },
   { id: "pricing", label: "Pricing", icon: "payments", href: "/pricing" },
 ];
 
 const navSections: { label: string | null; ids: string[] }[] = [
   { label: null, ids: ["dashboard", "history", "billing"] },
-  { label: "TOOLS", ids: ["chat", "prompt-builder", "image", "downloader", "transcript", "spotify"] },
+  { label: "TOOLS", ids: ["chat", "prompt-builder", "image", "image-tools", "video-converter", "document-converter", "downloader", "transcript", "spotify"] },
+  { label: "CREATOR", ids: ["subtitle", "script-writer", "repurpose", "vocal-remover"] },
   { label: "ACCOUNT", ids: ["pricing"] },
 ];
 
 export function Layout({ children, onNewChat, title }: LayoutProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const [sidebarReady, setSidebarReady] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, status } = useSession();
@@ -54,10 +61,9 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
   useSessionCleanup();
   useGuestSession();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 1024);
     check();
-    setSidebarReady(true);
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
@@ -118,7 +124,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
-    return pathname.startsWith(href);
+    return pathname === href || pathname.startsWith(href + "/");
   };
 
   const handleNewPrompt = () => {
@@ -155,19 +161,19 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
         )}
       </AnimatePresence>
 
-      {/* Sidebar — shown while loading or authenticated */}
-      {hasLayout && <motion.aside
+      {/* Sidebar — authenticated users only */}
+      {isAuthenticated && <motion.aside
         initial={false}
-        animate={sidebarReady ? { x: isMobile ? (isOpen ? 0 : -256) : 0 } : {}}
+        animate={{ x: isMobile ? (isOpen ? 256 : 0) : 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className={`fixed inset-y-0 left-0 z-50 w-64 flex flex-col ${
-          isMobile ? (isOpen ? "translate-x-0" : "-translate-x-full") : "lg:translate-x-0"
-        } bg-surface-container/60 backdrop-blur-xl border-r border-white/10 shadow-xl`}
+        className="fixed inset-y-0 left-0 z-50 w-64 flex flex-col -translate-x-full lg:translate-x-0 bg-surface-container/60 backdrop-blur-xl border-r border-white/10 shadow-xl"
       >
         <div className="flex items-center gap-3 p-6">
           <Link href="/" className="flex items-center gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40 rounded-lg" aria-label="Go to home">
-            <Logo className="w-8 h-8" />
-            <span className="font-[family-name:var(--font-space-grotesk)] text-2xl font-bold text-primary tracking-tight">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-blue-600 flex items-center justify-center shrink-0">
+              <Logo className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-xl font-bold tracking-tight text-on-surface">
               {siteName}
             </span>
           </Link>
@@ -198,7 +204,10 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
 
         <nav className="flex flex-col px-3 flex-grow overflow-y-auto">
           {navSections.map((section) => {
-            const sectionItems = navItems.filter((item) => section.ids.includes(item.id));
+            const sectionItems = navItems
+              .filter((item) => section.ids.includes(item.id))
+              .filter((item) => !(isAuthenticated && item.id === "pricing"));
+            if (!sectionItems.length) return null;
             return (
               <div key={section.label ?? "top"} className="mb-1">
                 {section.label && (
@@ -206,7 +215,7 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
                     {section.label}
                   </p>
                 )}
-                {sectionItems.filter((item) => !(isAuthenticated && item.id === "pricing")).map((item, index) => (
+                {sectionItems.map((item, index) => (
                   <motion.div
                     key={item.id}
                     initial={false}
@@ -324,8 +333,10 @@ export function Layout({ children, onNewChat, title }: LayoutProps) {
           {/* Left — page title or logo */}
           <div className={`flex items-center gap-3 min-w-0 ${isAuthenticated ? "ml-12 lg:ml-0" : ""}`}>
             <Link href="/" className={`flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40 rounded-md ${isAuthenticated ? "lg:hidden" : ""}`} aria-label="Go to home">
-              <Logo className="w-6 h-6" />
-              <span className="font-[family-name:var(--font-space-grotesk)] text-lg font-bold tracking-tight text-primary">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-500 to-blue-600 flex items-center justify-center shrink-0">
+                <Logo className="w-4 h-4 text-white" />
+              </div>
+              <span className="text-lg font-bold tracking-tight text-on-surface">
                 {siteName}
               </span>
             </Link>

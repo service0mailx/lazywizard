@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import CredentialsProvider from "next-auth/providers/credentials";
+import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
 
@@ -16,6 +17,11 @@ export const {
     newUser: "/signup",
   },
   providers: [
+    GoogleProvider({
+      clientId: process.env.GOOGLE_CLIENT_ID || process.env.AUTH_GOOGLE_ID || "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET || process.env.AUTH_GOOGLE_SECRET || "",
+      authorization: { params: { prompt: "consent", access_type: "offline", response_type: "code" } },
+    }),
     CredentialsProvider({
       name: "credentials",
       credentials: {
@@ -33,8 +39,12 @@ export const {
 
         if (!user || !user.passwordHash) return null;
 
-        if (user.isSuspended) {
+        if (user.isSuspended && !user.isAdmin) {
           throw new Error("ACCOUNT_SUSPENDED");
+        }
+
+        if (!user.emailVerified) {
+          throw new Error("EMAIL_NOT_VERIFIED");
         }
 
         const valid = await bcrypt.compare(password, user.passwordHash);

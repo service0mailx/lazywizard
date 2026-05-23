@@ -60,7 +60,7 @@ export function ChatMessage({ message, index }: ChatMessageProps) {
 
           <div className="flex items-center gap-2 mb-1.5">
             <span className={`text-xs font-semibold ${isUser ? "text-primary/70" : "text-secondary/80"}`}>
-              {isUser ? "You" : "AIVault"}
+              {isUser ? "You" : "LazyWizard"}
             </span>
             {message.isStreaming && (
               <span className="flex items-center gap-1">

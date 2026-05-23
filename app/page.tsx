@@ -64,6 +64,15 @@ const tools = [
     badge: "Playlists",
     gradient: "from-cyan-500 to-blue-600",
   },
+  {
+    id: "image-tools",
+    name: "Image Tools",
+    description: "Compress, resize, convert & crop for social.",
+    icon: "photo_size_select_large",
+    href: "/image-tools",
+    badge: "Client-side",
+    gradient: "from-emerald-500 to-teal-600",
+  },
 ];
 
 interface UsageData {
@@ -114,7 +123,7 @@ export default function HomePage() {
   const isGuest = status === "unauthenticated";
 
   const navLinks = [
-    { label: "Tools", href: "/chat" },
+    { label: "Tools", href: "/tools" },
     { label: "Pricing", href: "/pricing" },
     ...(isAuthenticated ? [{ label: "Dashboard", href: "/dashboard" }] : []),
   ];
@@ -205,11 +214,11 @@ export default function HomePage() {
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-blue-600 flex items-center justify-center">
             <Logo className="w-5 h-5 text-white" />
           </div>
-          <span className="text-lg md:text-xl font-bold tracking-tight">AI Vault</span>
+          <span className="text-lg md:text-xl font-bold tracking-tight">LazyWizard</span>
         </div>
 
         <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-300">
-          <Link href="/chat" className="hover:text-white transition-colors">Tools</Link>
+          <Link href="/tools" className="hover:text-white transition-colors">Tools</Link>
           <Link href="/pricing" className="hover:text-white transition-colors">Pricing</Link>
           {isAuthenticated && (
             <Link href="/dashboard" className="hover:text-white transition-colors">Dashboard</Link>
@@ -302,7 +311,7 @@ export default function HomePage() {
             transition={{ delay: 0.1 }}
             className="text-base md:text-xl text-gray-400 mb-3 md:mb-4"
           >
-            Download, convert, summarize, extract and create content faster.
+            Smart tools for lazy tasks. Let AI do the boring work.
           </motion.p>
 
           {/* Usage pill — visible on mobile too */}
@@ -652,7 +661,7 @@ export default function HomePage() {
             <div className="w-6 h-6 rounded-md bg-gradient-to-br from-violet-500 to-blue-600 flex items-center justify-center">
               <span className="material-symbols-outlined text-white text-[13px]">auto_awesome</span>
             </div>
-            <span className="text-sm font-bold text-white">AI Vault</span>
+            <span className="text-sm font-bold text-white">LazyWizard</span>
             <span className="text-xs text-gray-600 ml-1">© {new Date().getFullYear()}</span>
           </div>
           <nav className="flex items-center gap-5 text-xs text-gray-500">

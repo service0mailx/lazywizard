@@ -21,7 +21,7 @@
 9. Admin dashboard with stats cards, user chart, bulk actions
 10. All AI tools proxying to Starnest API
 11. Server-side activity tracking (GET/POST /api/activity)
-12. Light mode CSS overrides for hardcoded dark backgrounds
+12. ~~Light mode CSS overrides for hardcoded dark backgrounds~~ — REVERTED on 2026-05-15 (restored from May 12 backup)
 13. Static assets (CSS, JS, media) served correctly via nginx with long-term cache
 14. Gzip compression enabled for CSS/JS/JSON (178KB → 22KB)
 15. Guest usage limit (3/day) enforced correctly
@@ -78,5 +78,16 @@
 - **Login "configuration" error (2026-05-15)**: PM2 environment still had `DATABASE_URL=file:/var/www/chat-web/prisma/prod.db` (SQLite), overriding `.env`. Prisma rejected it, NextAuth threw "configuration" error. Fixed with `pm2 restart aivault --update-env` after exporting correct `.env` vars.
 - **CSS uncompressed / slow (2026-05-15)**: nginx `gzip_types` was commented out — only HTML was compressed. 178KB CSS served raw. Fixed by adding `gzip on; gzip_vary on; gzip_proxied any; gzip_comp_level 6; gzip_types ...` to nginx server block. CSS now 22KB (87% reduction).
 
+## yt-dlp Auth System (2026-05-17) — CODED, NOT YET DEPLOYED
+- `lib/ytdlp-auth.ts` — platform detection, cookie file management, auth arg injection
+- `app/api/admin/ytdlp-config/route.ts` — GET/POST for admin cookie/credential management
+- `app/api/admin/ytdlp-test/route.ts` — per-platform yt-dlp dry-run test
+- `app/api/downloader/route.ts` — auth args injected
+- `app/api/spotify/download/route.ts` — auth args injected for YT downloads
+- `app/admin/page.tsx` — "Download Sources" section with platform tabs, cookies, credentials, test
+- `scripts/cookie_extractor_android.py` — Bromite cookie extractor for rooted Android/Termux
+- Cookie files location on VPS: `/var/www/chat-web/ytdlp/{platform}.txt` (chmod 700 dir)
+- **Next**: Deploy with `scripts/deploy.sh` after logging into platforms in Bromite and running cookie extractor
+
 ## Last Deployed Commit
-`aa796b9` — fix(migration): handle booleans, dates, missing tables, and compound unique keys
+`cb1895a` — Revert CSS to pre-refactor state (restored from May 12 backup)

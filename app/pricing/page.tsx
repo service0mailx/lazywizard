@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
+import Link from "next/link";
 import { Layout } from "../components/Layout";
+import { Logo } from "../components/Logo";
 
 interface PlanConfig {
   name: string;
-  price: string;
+  price: number;
+  originalPrice: number | null;
   period: string;
   description: string;
   features: string[];
@@ -15,10 +18,9 @@ interface PlanConfig {
   highlighted: boolean;
 }
 
-const defaultPlans: PlanConfig[] = [
+const BASE_PLANS: Omit<PlanConfig, "price" | "originalPrice">[] = [
   {
     name: "Free",
-    price: "$0",
     period: "forever",
     description: "Perfect for trying out the tools",
     features: ["5 uses per day", "All tools included", "Basic support", "No credit card required"],
@@ -28,7 +30,6 @@ const defaultPlans: PlanConfig[] = [
   },
   {
     name: "Pro",
-    price: "$9",
     period: "/month",
     description: "For power users who need more",
     features: ["50 uses per day", "All tools included", "Priority support", "Early access to new tools"],
@@ -38,7 +39,6 @@ const defaultPlans: PlanConfig[] = [
   },
   {
     name: "Lifetime",
-    price: "$49",
     period: "one-time",
     description: "Permanent unlimited access",
     features: ["Unlimited uses", "All tools included", "Priority support", "Lifetime updates"],
@@ -48,8 +48,56 @@ const defaultPlans: PlanConfig[] = [
   },
 ];
 
+const DEFAULT_PRICES = { free: 0, pro: 9, lifetime: 49, proOriginal: null as number | null, lifetimeOriginal: null as number | null };
+
+function AnimatedPrice({ target, original, currency = "$" }: { target: number; original: number | null; currency?: string }) {
+  const [display, setDisplay] = useState<number>(original != null && original > target ? original : target);
+  const hasAnimated = useRef(false);
+
+  useEffect(() => {
+    if (original == null || original <= target || hasAnimated.current) return;
+    hasAnimated.current = true;
+    let cur = original;
+    const step = Math.max(1, Math.floor((original - target) / 12));
+    const iv = setInterval(() => {
+      cur -= step;
+      if (cur <= target) {
+        setDisplay(target);
+        clearInterval(iv);
+      } else {
+        setDisplay(cur);
+      }
+    }, 90);
+    return () => clearInterval(iv);
+  }, [target, original]);
+
+  const isAnimating = display > target;
+  const hasDiscount = original != null && original > target;
+
+  return (
+    <div className="flex flex-col items-start gap-0.5">
+      {hasDiscount && (
+        <span className="text-xs text-on-surface-variant/50 line-through">
+          {currency}{original}
+        </span>
+      )}
+      <div className="flex items-baseline gap-1">
+        <span className={`text-3xl font-bold transition-colors duration-150 ${isAnimating ? "text-amber-400" : "text-on-surface"}`}>
+          {currency}{display}
+        </span>
+        {hasDiscount && !isAnimating && (
+          <span className="text-[10px] font-bold text-emerald-400 bg-emerald-400/10 border border-emerald-400/20 px-1.5 py-0.5 rounded-full">
+            SALE
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function PricingPage() {
-  const [plans, setPlans] = useState<PlanConfig[]>(defaultPlans);
+  const [prices, setPrices] = useState(DEFAULT_PRICES);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     fetch("/api/config")
@@ -57,25 +105,26 @@ export default function PricingPage() {
       .then((data) => {
         if (data.planPrices) {
           try {
-            const prices = JSON.parse(data.planPrices);
-            setPlans((prev) =>
-              prev.map((p) => {
-                if (p.name === "Pro" && prices.pro) {
-                  return { ...p, price: `$${prices.pro}` };
-                }
-                if (p.name === "Lifetime" && prices.lifetime) {
-                  return { ...p, price: `$${prices.lifetime}` };
-                }
-                return p;
-              })
-            );
-          } catch {
-            // ignore
-          }
+            const p = JSON.parse(data.planPrices);
+            setPrices({
+              free: 0,
+              pro: typeof p.pro === "number" ? p.pro : 9,
+              lifetime: typeof p.lifetime === "number" ? p.lifetime : 49,
+              proOriginal: typeof p.proOriginal === "number" ? p.proOriginal : null,
+              lifetimeOriginal: typeof p.lifetimeOriginal === "number" ? p.lifetimeOriginal : null,
+            });
+          } catch { /* ignore */ }
         }
+        setLoaded(true);
       })
-      .catch(() => {});
+      .catch(() => setLoaded(true));
   }, []);
+
+  const plans: PlanConfig[] = BASE_PLANS.map((p) => {
+    if (p.name === "Pro") return { ...p, price: prices.pro, originalPrice: prices.proOriginal };
+    if (p.name === "Lifetime") return { ...p, price: prices.lifetime, originalPrice: prices.lifetimeOriginal };
+    return { ...p, price: 0, originalPrice: null };
+  });
 
   return (
     <Layout title="Pricing">
@@ -102,9 +151,20 @@ export default function PricingPage() {
             >
               <div className="mb-6">
                 <h3 className="text-lg font-semibold text-on-surface mb-1">{plan.name}</h3>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-3xl font-bold text-on-surface">{plan.price}</span>
-                  <span className="text-sm text-on-surface-variant">{plan.period}</span>
+                <div className="flex items-baseline gap-2 min-h-[56px]">
+                  {!loaded ? (
+                    <div className="h-9 w-20 rounded-lg bg-white/[0.06] animate-pulse" />
+                  ) : plan.name === "Free" ? (
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-3xl font-bold text-on-surface">$0</span>
+                      <span className="text-sm text-on-surface-variant">{plan.period}</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-baseline gap-2">
+                      <AnimatedPrice target={plan.price} original={plan.originalPrice} />
+                      <span className="text-sm text-on-surface-variant">{plan.period}</span>
+                    </div>
+                  )}
                 </div>
                 <p className="text-sm text-on-surface-variant mt-2">{plan.description}</p>
               </div>
@@ -131,6 +191,7 @@ export default function PricingPage() {
             </motion.div>
           ))}
         </div>
+
         {/* Comparison Table */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
@@ -149,7 +210,13 @@ export default function PricingPage() {
               {plans.map((plan) => (
                 <div key={plan.name} className={`px-4 py-4 text-center ${plan.highlighted ? "bg-primary/5" : ""}`}>
                   <p className={`text-sm font-bold ${plan.highlighted ? "text-primary" : "text-on-surface"}`}>{plan.name}</p>
-                  <p className="text-xs text-on-surface-variant mt-0.5">{plan.price}<span className="text-[10px]">/{plan.period.replace("/", "")}</span></p>
+                  {!loaded ? (
+                    <div className="h-3 w-10 mx-auto mt-1 rounded bg-white/[0.06] animate-pulse" />
+                  ) : (
+                    <p className="text-xs text-on-surface-variant mt-0.5">
+                      ${plan.price}<span className="text-[10px]">/{plan.period.replace("/", "")}</span>
+                    </p>
+                  )}
                 </div>
               ))}
             </div>
@@ -236,6 +303,27 @@ export default function PricingPage() {
         </motion.div>
 
       </div>
+
+      <footer className="w-full py-6 md:py-8 border-t border-white/[0.05] mt-auto">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 flex flex-col md:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-violet-500 to-blue-600 flex items-center justify-center">
+              <Logo className="w-4 h-4 text-white" />
+            </div>
+            <span className="text-sm font-bold text-white">LazyWizard</span>
+            <span className="text-xs text-on-surface-variant/40 ml-1">© {new Date().getFullYear()}</span>
+          </div>
+          <nav className="flex items-center gap-5 text-xs text-on-surface-variant/50">
+            <Link href="/pricing" className="hover:text-on-surface transition-colors">Pricing</Link>
+            <div className="w-px h-3 bg-white/10" />
+            <Link href="/privacy" className="hover:text-on-surface transition-colors">Privacy</Link>
+            <div className="w-px h-3 bg-white/10" />
+            <Link href="/terms" className="hover:text-on-surface transition-colors">Terms</Link>
+            <div className="w-px h-3 bg-white/10" />
+            <Link href="/contact" className="hover:text-on-surface transition-colors">Contact</Link>
+          </nav>
+        </div>
+      </footer>
     </Layout>
   );
 }

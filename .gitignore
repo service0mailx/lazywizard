@@ -39,3 +39,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# databases
+prisma/prod.db
+prisma/*.db
+prisma/*.db-journal
+
+# backups
+backups/
+*.tar.gz
+
+# temporary / secrets
+cookies.txt
+csrf.json
+chat.jpg

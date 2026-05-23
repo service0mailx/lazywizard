@@ -17,11 +17,10 @@ interface UsageData {
   tier: string;
 }
 
-const plans = [
+const BASE_PLANS = [
   {
     id: "free",
     name: "Free",
-    price: "$0",
     period: "forever",
     description: "Perfect for casual users exploring AI tools.",
     features: ["5 uses per day", "Basic models", "Standard speed", "Community support"],
@@ -29,7 +28,6 @@ const plans = [
   {
     id: "pro",
     name: "Pro",
-    price: "$9.99",
     period: "/month",
     description: "Unlock higher limits and premium features.",
     features: ["50 uses per day", "All models including GPT-4o", "Priority speed", "Email support"],
@@ -38,7 +36,6 @@ const plans = [
   {
     id: "lifetime",
     name: "Lifetime",
-    price: "$99",
     period: "one-time",
     description: "Pay once, use forever. Best value.",
     features: ["Unlimited uses", "All current & future models", "Fastest speed", "Priority support", "Early access"],
@@ -87,12 +84,26 @@ export default function BillingPage() {
   const { data: session } = useSession();
   const [usage, setUsage] = useState<UsageData | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [prices, setPrices] = useState({ pro: 9, lifetime: 49 });
 
   useEffect(() => {
     fetch("/api/usage/today")
       .then((res) => res.json())
+      .then((data) => { if (!data.error) setUsage(data); })
+      .catch(() => {});
+
+    fetch("/api/config")
+      .then((r) => r.json())
       .then((data) => {
-        if (!data.error) setUsage(data);
+        if (data.planPrices) {
+          try {
+            const p = JSON.parse(data.planPrices);
+            setPrices({
+              pro: typeof p.pro === "number" ? p.pro : 9,
+              lifetime: typeof p.lifetime === "number" ? p.lifetime : 49,
+            });
+          } catch { /* ignore */ }
+        }
       })
       .catch(() => {});
   }, []);
@@ -136,6 +147,11 @@ export default function BillingPage() {
 
   const currentPlanId = session?.user?.plan || "free";
   const isUnlimited = usage?.tier === "admin" || usage?.tier === "lifetime";
+
+  const plans = BASE_PLANS.map((p) => ({
+    ...p,
+    price: p.id === "free" ? "$0" : p.id === "pro" ? `$${prices.pro}` : `$${prices.lifetime}`,
+  }));
 
   return (
     <Layout title="Billing">
@@ -246,7 +262,8 @@ export default function BillingPage() {
                       key={plan.id}
                       plan={plan}
                       isCurrent={currentPlanId === plan.id}
-                      onUpgrade={() => handleUpgrade(plan.id)}
+                      currentPlanId={currentPlanId}
+                      onSelect={() => handleUpgrade(plan.id)}
                       index={index}
                     />
                   ))}

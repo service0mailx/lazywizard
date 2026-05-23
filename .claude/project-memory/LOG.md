@@ -1,5 +1,39 @@
 # Session Log
 
+## 2026-05-17 (yt-dlp Auth + Cookie Extractor)
+
+- Implemented full yt-dlp authentication system across downloader and spotify APIs
+- Created `lib/ytdlp-auth.ts`: detectPlatform, getYtdlpAuthArgs, flushCookieFile, getYtdlpConfig, getYtdlpRateLimitArgs
+- Created `app/api/admin/ytdlp-config/route.ts`: GET/POST for admin cookie/credential management
+- Created `app/api/admin/ytdlp-test/route.ts`: POST runs yt-dlp dry-run to verify authentication per platform
+- Modified `app/api/downloader/route.ts` and `app/api/spotify/download/route.ts` to inject auth+rate-limit args
+- Added "Download Sources" section to `app/admin/page.tsx` with platform tabs, cookie textarea, credentials, status badges, Save + Test buttons
+- Cookie files written to `/var/www/chat-web/ytdlp/{platform}.txt` (mode 0o600) by admin save action
+- Fixed TS2448 (fetchDlConfig used before declaration) by moving to separate useEffect after useCallback
+- Created `scripts/cookie_extractor.py`: general-purpose interactive cookie extraction CLI
+- Created `scripts/cookie_extractor_android.py`: Bromite-specific extractor for rooted Android via Termux
+  - Uses `su -c cp` to copy SQLite DB from org.bromite.chromium to /data/local/tmp/
+  - Reads cookies directly (confirmed unencrypted on this device)
+  - Outputs Netscape format to ./ytdlp/{platform}.txt
+  - Supports --push-to URL --token TOKEN to upload directly to admin API
+- Tools page: added Framer Motion whileHover/whileInView, fixed responsive layout, search icon, category selector background, "Register for more tools" badge, footer
+- Pricing/privacy/terms/contact pages: added full branded footer
+
+## 2026-05-15 (CSS Revert)
+
+- **User request**: Revert CSS to pre-major-edit state from the May 12 backup.
+- **Action**: Extracted `chat-web/app/globals.css` from `chat-web-backup-20260512-224553.tar.gz` and overwrote the current file.
+- **What was removed**:
+  - `html:not(.dark)` light-mode overrides for hardcoded dark backgrounds (`bg-[#111827]/90` → `bg-surface-container-highest/90`)
+  - `html:not(.dark)` border color conversions (`border-white/[0.04]` → dark equivalents)
+  - `html:not(.dark)` background conversions (`bg-white/5` → dark equivalents)
+  - `html:not(.dark)` hover background conversions
+  - `html:not(.dark)` input caret/placeholder color fixes
+  - `html:not(.dark)` `text-gray-300/400/500` → `text-on-surface-variant` / `text-outline` mappings
+- **File size**: 13,534 bytes → 10,797 bytes (2,737 bytes removed).
+- **Commit**: `cb1895a` Revert CSS to pre-refactor state.
+- **Deployed**: Pulled on VPS, rebuilt with `npx next build --webpack`, restarted PM2 with `--update-env`. CSS serving correctly (22KB compressed).
+
 ## 2026-05-15 (Login "configuration" error + CSS slowness fix)
 
 - **User reports**: (1) Login shows "configuration" error, (2) 3 free users test not working, (3) CSS shows "loading" before site loads — slower than before.

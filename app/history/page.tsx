@@ -5,16 +5,19 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { Layout } from "../components/Layout";
 import { useActivityStore, formatTimeAgo, activityIconMap } from "../hooks/useActivityStore";
+import { useActivitySync } from "../hooks/useActivitySync";
 
-type ActivityType = "chat" | "image" | "transcript" | "upload" | "search" | "download" | "spotify";
+type ActivityType = "chat" | "image" | "image-tools" | "transcript" | "upload" | "search" | "download" | "spotify" | "prompt-builder";
 
 const filters: { label: string; value: ActivityType | "all" }[] = [
   { label: "All", value: "all" },
   { label: "Chat", value: "chat" },
   { label: "Image", value: "image" },
+  { label: "Image Tools", value: "image-tools" },
   { label: "Transcript", value: "transcript" },
   { label: "Download", value: "download" },
   { label: "Spotify", value: "spotify" },
+  { label: "Prompts", value: "prompt-builder" },
   { label: "Search", value: "search" },
   { label: "Upload", value: "upload" },
 ];
@@ -22,6 +25,8 @@ const filters: { label: string; value: ActivityType | "all" }[] = [
 const routeMap: Record<ActivityType, string> = {
   chat: "/chat",
   image: "/image",
+  "image-tools": "/image-tools",
+  "prompt-builder": "/prompt-builder",
   transcript: "/transcript",
   download: "/downloader",
   spotify: "/spotify",
@@ -30,7 +35,8 @@ const routeMap: Record<ActivityType, string> = {
 };
 
 export default function HistoryPage() {
-  const { activities, clearActivities } = useActivityStore();
+  const { activities, loading: activityLoading, clearActivities } = useActivityStore();
+  useActivitySync();
   const [filter, setFilter] = useState<ActivityType | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -103,7 +109,11 @@ export default function HistoryPage() {
             ))}
           </div>
 
-          {Object.keys(grouped).length === 0 ? (
+          {activityLoading ? (
+            <div className="flex items-center justify-center py-20">
+              <span className="material-symbols-outlined animate-spin text-3xl text-on-surface-variant/40">progress_activity</span>
+            </div>
+          ) : Object.keys(grouped).length === 0 ? (
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}

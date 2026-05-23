@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { activityIconMap, formatTimeAgo } from "../hooks/useActivityStore";
 import { ACTIVITY_ROUTE_MAP } from "@/lib/routes";
 
-type ActivityType = "chat" | "image" | "transcript" | "upload" | "search" | "download" | "spotify";
+type ActivityType = "chat" | "image" | "image-tools" | "transcript" | "upload" | "search" | "download" | "spotify" | "prompt-builder";
 
 interface ActivityItem {
   id: string;

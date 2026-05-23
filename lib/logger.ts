@@ -14,7 +14,7 @@ function log(level: LogLevel, message: string, meta?: Record<string, any>) {
     level,
     message,
     timestamp: new Date().toISOString(),
-    service: "aivault-api",
+    service: "lazywizard-api",
     meta,
   };
 

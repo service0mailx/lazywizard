@@ -1,9 +1,8 @@
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
 
 export interface Activity {
   id: string;
-  type: "chat" | "image" | "transcript" | "upload" | "search" | "download" | "spotify";
+  type: "chat" | "image" | "image-tools" | "transcript" | "upload" | "search" | "download" | "spotify" | "prompt-builder" | "video-converter" | "document-converter" | "subtitle" | "script-writer" | "repurpose" | "vocal-remover";
   label: string;
   tag: string;
   timestamp: number;
@@ -20,84 +19,73 @@ interface ActivityStore {
 
 const MAX_ACTIVITIES = 50;
 
-export const useActivityStore = create<ActivityStore>()(
-  persist(
-    (set, get) => ({
-      activities: [],
-      loading: false,
+export const useActivityStore = create<ActivityStore>()((set) => ({
+  activities: [],
+  loading: false,
+  error: "",
+
+  addActivity: (activity) => {
+    const newActivity: Activity = {
+      ...activity,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      timestamp: Date.now(),
+    };
+    set((state) => ({
+      activities: [newActivity, ...state.activities].slice(0, MAX_ACTIVITIES),
       error: "",
-      addActivity: (activity) => {
-        const newActivity: Activity = {
-          ...activity,
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          timestamp: Date.now(),
-        };
-        set((state) => {
-          const merged = [newActivity, ...state.activities].slice(0, MAX_ACTIVITIES);
-          return { activities: merged, error: "" };
-        });
+    }));
 
-        // Sync to server
-        if (typeof window !== "undefined") {
-          const sessionId = localStorage.getItem("guest-session-id") || "";
-          fetch("/api/activity", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-guest-session-id": sessionId,
-            },
-            body: JSON.stringify({
-              type: activity.type,
-              label: activity.label,
-              tag: activity.tag,
-            }),
-          }).catch(() => {
-            // Silently fail — localStorage is the source of truth offline
-          });
-        }
-      },
-      clearActivities: () => set({ activities: [] }),
-      syncActivities: async () => {
-        if (typeof window === "undefined") return;
-        set({ loading: true, error: "" });
-        try {
-          const sessionId = localStorage.getItem("guest-session-id") || "";
-          const res = await fetch("/api/activity", {
-            headers: { "x-guest-session-id": sessionId },
-          });
-          const data = await res.json();
-          if (data.activities && Array.isArray(data.activities)) {
-            const serverActivities: Activity[] = data.activities.map((a: any) => ({
-              id: a.id,
-              type: a.type,
-              label: a.label,
-              tag: a.tag,
-              timestamp: new Date(a.createdAt).getTime(),
-            }));
-
-            // Server already filters by userId (auth) or guestSessionId — always trust it.
-            // This ensures different users on the same device see only their own history.
-            set({
-              activities: serverActivities
-                .sort((a, b) => b.timestamp - a.timestamp)
-                .slice(0, MAX_ACTIVITIES),
-              loading: false,
-            });
-          } else {
-            set({ loading: false });
-          }
-        } catch (e) {
-          set({ error: "Failed to sync activities", loading: false });
-        }
-      },
-    }),
-    {
-      name: "aivault-activity",
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ activities: state.activities }),
+    // Persist to server
+    if (typeof window !== "undefined") {
+      const sessionId = localStorage.getItem("guest-session-id") || "";
+      fetch("/api/activity", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-guest-session-id": sessionId,
+        },
+        body: JSON.stringify({
+          type: activity.type,
+          label: activity.label,
+          tag: activity.tag,
+        }),
+      }).catch(() => {});
     }
-  )
-);
+  },
+
+  clearActivities: () => set({ activities: [] }),
+
+  syncActivities: async () => {
+    if (typeof window === "undefined") return;
+    set({ loading: true, error: "" });
+    try {
+      const sessionId = localStorage.getItem("guest-session-id") || "";
+      const res = await fetch("/api/activity", {
+        headers: { "x-guest-session-id": sessionId },
+      });
+      const data = await res.json();
+      if (data.activities && Array.isArray(data.activities)) {
+        const serverActivities: Activity[] = data.activities.map((a: any) => ({
+          id: a.id,
+          type: a.type,
+          label: a.label,
+          tag: a.tag,
+          timestamp: new Date(a.createdAt).getTime(),
+        }));
+        set({
+          activities: serverActivities
+            .sort((a, b) => b.timestamp - a.timestamp)
+            .slice(0, MAX_ACTIVITIES),
+          loading: false,
+        });
+      } else {
+        set({ loading: false });
+      }
+    } catch {
+      set({ error: "Failed to sync activities", loading: false });
+    }
+  },
+}));
 
 export function formatTimeAgo(timestamp: number): string {
   const diffMs = Date.now() - timestamp;
@@ -117,9 +105,17 @@ export function formatTimeAgo(timestamp: number): string {
 export const activityIconMap: Record<Activity["type"], string> = {
   chat: "forum",
   image: "image",
+  "image-tools": "photo_size_select_large",
   transcript: "graphic_eq",
   upload: "upload",
   search: "search",
   download: "download",
   spotify: "music_note",
+  "prompt-builder": "auto_fix_high",
+  "video-converter": "video_settings",
+  "document-converter": "description",
+  "subtitle": "subtitles",
+  "script-writer": "edit_note",
+  "repurpose": "recycling",
+  "vocal-remover": "music_off",
 };

@@ -18,6 +18,15 @@ interface Track {
   status?: "pending" | "downloading" | "done" | "failed";
 }
 
+type AudioQuality = "128K" | "192K" | "256K" | "320K";
+
+const QUALITY_OPTIONS: { value: AudioQuality; label: string; sub: string }[] = [
+  { value: "128K", label: "128 kbps", sub: "Standard" },
+  { value: "192K", label: "192 kbps", sub: "High" },
+  { value: "256K", label: "256 kbps", sub: "Very High" },
+  { value: "320K", label: "320 kbps", sub: "Maximum" },
+];
+
 export default function SpotifyPage() {
   const [url, setUrl] = useState("");
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -25,6 +34,7 @@ export default function SpotifyPage() {
   const [error, setError] = useState("");
   const [playlistName, setPlaylistName] = useState("");
   const [convertToMp3, setConvertToMp3] = useState(true);
+  const [audioQuality, setAudioQuality] = useState<AudioQuality>("192K");
   const [downloading, setDownloading] = useState(false);
   const { addActivity } = useActivityStore();
   useGuestSession();
@@ -89,6 +99,7 @@ export default function SpotifyPage() {
         body: JSON.stringify({
           tracks: [{ name: track.name, artists: track.artists }],
           convertToMp3,
+          audioQuality,
         }),
       });
 
@@ -123,12 +134,10 @@ export default function SpotifyPage() {
   const handleDownloadAll = async () => {
     if (selectedCount === 0) return;
     setDownloading(true);
-
     const selected = tracks.filter((t) => t.selected);
     for (const track of selected) {
       await downloadSingle(track);
     }
-
     setDownloading(false);
   };
 
@@ -162,15 +171,15 @@ export default function SpotifyPage() {
           </motion.header>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
-            {/* Left: Input & Controls */}
-            <div className="lg:col-span-5 flex flex-col gap-4">
+            {/* Left: Track List */}
+            <div className="lg:col-span-8 flex flex-col min-h-[400px] md:min-h-[500px]">
+              {/* Input Card */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
-                className="glass-panel rounded-2xl p-5 md:p-6"
+                className="glass-panel rounded-2xl p-5 md:p-6 mb-4"
               >
-                {/* Gradient border input */}
                 <div className="relative mb-4">
                   <div className="absolute inset-[-2px] rounded-[18px] bg-gradient-to-r from-cyan-500 to-blue-500 opacity-60" />
                   <div className="relative bg-[#111827]/90 backdrop-blur-xl rounded-2xl p-1">
@@ -208,95 +217,19 @@ export default function SpotifyPage() {
                   </div>
                 </div>
 
-                {/* Status */}
-                <div className="glass-panel rounded-xl p-4 relative overflow-hidden mb-4">
-                  <div className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.25)_50%)] bg-[length:100%_4px] pointer-events-none opacity-20 z-0" />
-                  <div className="flex items-center justify-between z-10 relative">
-                    <span className="text-on-surface text-sm">{loading ? "Fetching tracks..." : tracks.length > 0 ? `${tracks.length} tracks loaded` : "System Idle"}</span>
-                    <div className="flex items-center gap-1">
-                      <span className={`w-2 h-2 rounded-full ${loading ? "bg-cyan-400 animate-pulse" : tracks.length > 0 ? "bg-green-400" : "bg-gray-500"}`} />
-                      <span className="text-[13px] font-semibold text-on-surface-variant">{loading ? "Running" : tracks.length > 0 ? "Ready" : "Idle"}</span>
-                    </div>
-                  </div>
-                  <div className="w-full h-1 bg-surface-container-highest rounded-full overflow-hidden z-10 relative mt-2">
-                    <div className={`h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full transition-all duration-500 ${loading ? "w-full animate-pulse" : "w-0"}`} />
+                {/* Status bar */}
+                <div className="glass-panel rounded-xl p-3 flex items-center justify-between">
+                  <span className="text-sm text-on-surface-variant">
+                    {loading ? "Fetching tracks…" : tracks.length > 0 ? `${tracks.length} tracks loaded` : "Paste a playlist URL above"}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`w-2 h-2 rounded-full ${loading ? "bg-cyan-400 animate-pulse" : tracks.length > 0 ? "bg-green-400" : "bg-gray-500"}`} />
+                    <span className="text-xs font-semibold text-on-surface-variant">{loading ? "Loading" : tracks.length > 0 ? "Ready" : "Idle"}</span>
                   </div>
                 </div>
-
-                {tracks.length > 0 && (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[13px] font-semibold text-on-surface-variant uppercase tracking-wider">
-                        Download Options
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between bg-surface-container-low rounded-lg p-3 border border-white/5">
-                      <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-on-surface-variant">audio_file</span>
-                        <span className="text-sm text-on-surface">Convert to MP3</span>
-                      </div>
-                      <button
-                        onClick={() => setConvertToMp3(!convertToMp3)}
-                        className={`relative w-11 h-6 rounded-full transition-colors ${convertToMp3 ? "bg-cyan-500" : "bg-surface-container-highest"}`}
-                      >
-                        <span
-                          className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${convertToMp3 ? "translate-x-5" : ""}`}
-                        />
-                      </button>
-                    </div>
-
-                    <button
-                      onClick={handleDownloadAll}
-                      disabled={selectedCount === 0 || downloading}
-                      className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 text-white font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
-                    >
-                      {downloading ? (
-                        <>
-                          <span className="material-symbols-outlined animate-spin">progress_activity</span>
-                          Downloading {selectedCount}...
-                        </>
-                      ) : (
-                        <>
-                          <span className="material-symbols-outlined">download</span>
-                          Download {selectedCount} Track{selectedCount !== 1 ? "s" : ""}
-                        </>
-                      )}
-                    </button>
-                  </div>
-                )}
               </motion.div>
 
-              {/* About card */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="glass-panel rounded-2xl p-4 relative overflow-hidden"
-              >
-                <h3 className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-[0.12em] flex items-center gap-1.5 mb-3">
-                  <span className="material-symbols-outlined text-sm">info</span>
-                  About This Tool
-                </h3>
-                <ul className="space-y-2 text-sm text-on-surface-variant">
-                  <li className="flex items-start gap-2">
-                    <span className="material-symbols-outlined text-cyan-400 text-sm mt-0.5">check_circle</span>
-                    <span>Fetches playlists via Spotify embed pages (no login required).</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="material-symbols-outlined text-cyan-400 text-sm mt-0.5">check_circle</span>
-                    <span>Matches tracks to YouTube Music equivalents.</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="material-symbols-outlined text-cyan-400 text-sm mt-0.5">check_circle</span>
-                    <span>Select specific tracks and download them individually as MP3.</span>
-                  </li>
-                </ul>
-              </motion.div>
-            </div>
-
-            {/* Right: Track List */}
-            <div className="lg:col-span-7 flex flex-col min-h-[400px] md:min-h-[500px]">
+              {/* Track List */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -311,63 +244,36 @@ export default function SpotifyPage() {
                     </h3>
                   </div>
                   {tracks.length > 0 && (
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={toggleAll}
-                        className="text-cyan-400 text-[13px] font-semibold hover:underline"
-                      >
+                    <div className="flex items-center gap-3">
+                      <button onClick={toggleAll} className="text-cyan-400 text-[13px] font-semibold hover:underline">
                         {tracks.every((t) => t.selected) ? "Deselect All" : "Select All"}
                       </button>
-                      <span className="text-on-surface-variant text-[13px]">
-                        {selectedCount}/{tracks.length}
-                      </span>
+                      <span className="text-on-surface-variant text-[13px]">{selectedCount}/{tracks.length}</span>
                     </div>
                   )}
                 </div>
 
-                <div className="flex-1 overflow-y-auto max-h-[60vh] lg:max-h-none p-2">
+                <div className="flex-1 overflow-y-auto max-h-[55vh] p-2">
                   {tracks.length > 0 ? (
                     <div className="space-y-1">
                       {tracks.map((track, idx) => (
                         <div
                           key={`${track.name}-${idx}`}
                           className={`flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg transition-all border ${
-                            track.selected
-                              ? "bg-cyan-500/10 border-cyan-500/20"
-                              : "bg-transparent border-transparent hover:bg-white/5"
+                            track.selected ? "bg-cyan-500/10 border-cyan-500/20" : "bg-transparent border-transparent hover:bg-white/5"
                           }`}
                         >
-                          <div
-                            className="flex items-center justify-center w-5 h-5 shrink-0 cursor-pointer"
-                            onClick={() => toggleTrack(idx)}
-                          >
-                            <div
-                              className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${
-                                track.selected
-                                  ? "bg-cyan-500 border-cyan-500"
-                                  : "border-outline-variant"
-                              }`}
-                            >
-                              {track.selected && (
-                                <span className="material-symbols-outlined text-white text-[14px]">
-                                  check
-                                </span>
-                              )}
+                          <div className="flex items-center justify-center w-5 h-5 shrink-0 cursor-pointer" onClick={() => toggleTrack(idx)}>
+                            <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${track.selected ? "bg-cyan-500 border-cyan-500" : "border-outline-variant"}`}>
+                              {track.selected && <span className="material-symbols-outlined text-white text-[14px]">check</span>}
                             </div>
                           </div>
 
                           {track.album?.images?.[0]?.url ? (
-                            <img
-                              src={track.album.images[0].url}
-                              alt={track.album.name}
-                              className="w-8 h-8 sm:w-10 sm:h-10 rounded-md object-cover shrink-0 bg-surface-container-highest"
-                              loading="lazy"
-                            />
+                            <img src={track.album.images[0].url} alt={track.album.name} className="w-8 h-8 sm:w-10 sm:h-10 rounded-md object-cover shrink-0" loading="lazy" />
                           ) : (
                             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-md bg-surface-container-highest flex items-center justify-center shrink-0">
-                              <span className="material-symbols-outlined text-on-surface-variant/50 text-lg">
-                                music_note
-                              </span>
+                              <span className="material-symbols-outlined text-on-surface-variant/50 text-lg">music_note</span>
                             </div>
                           )}
 
@@ -380,29 +286,12 @@ export default function SpotifyPage() {
                           </div>
 
                           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-                            {track.status === "downloading" && (
-                              <span className="animate-spin material-symbols-outlined text-cyan-400 text-sm">
-                                progress_activity
-                              </span>
-                            )}
-                            {track.status === "done" && (
-                              <span className="material-symbols-outlined text-green-400 text-sm">
-                                check_circle
-                              </span>
-                            )}
-                            {track.status === "failed" && (
-                              <span className="material-symbols-outlined text-destructive text-sm">
-                                error
-                              </span>
-                            )}
-                            <span className="hidden sm:block text-xs text-on-surface-variant w-10 text-right">
-                              {formatDuration(track.duration_ms)}
-                            </span>
+                            {track.status === "downloading" && <span className="animate-spin material-symbols-outlined text-cyan-400 text-sm">progress_activity</span>}
+                            {track.status === "done" && <span className="material-symbols-outlined text-green-400 text-sm">check_circle</span>}
+                            {track.status === "failed" && <span className="material-symbols-outlined text-red-400 text-sm">error</span>}
+                            <span className="hidden sm:block text-xs text-on-surface-variant w-10 text-right">{formatDuration(track.duration_ms)}</span>
                             <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                downloadSingle(track);
-                              }}
+                              onClick={(e) => { e.stopPropagation(); downloadSingle(track); }}
                               disabled={track.status === "downloading"}
                               className="p-1.5 rounded-md bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 transition-colors disabled:opacity-50"
                               title="Download this track"
@@ -414,28 +303,158 @@ export default function SpotifyPage() {
                       ))}
                     </div>
                   ) : error ? (
-                    <div className="flex flex-col items-center justify-center text-center h-full px-4">
-                      <div className="w-14 h-14 rounded-2xl bg-destructive/10 border border-destructive/15 flex items-center justify-center mb-3">
-                        <span className="material-symbols-outlined text-3xl text-destructive">error</span>
+                    <div className="flex flex-col items-center justify-center text-center h-full py-12 px-4">
+                      <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mb-3">
+                        <span className="material-symbols-outlined text-3xl text-red-400">error</span>
                       </div>
-                      <h4 className="text-on-surface mb-1 font-medium">Fetch Failed</h4>
+                      <h4 className="text-on-surface mb-2 font-medium">Fetch Failed</h4>
                       <p className="text-on-surface-variant text-sm max-w-sm">{error}</p>
                     </div>
                   ) : (
-                    <div className="flex flex-col items-center justify-center text-center h-full px-4">
-                      <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-surface-container-highest flex items-center justify-center mb-4 border border-white/[0.04] relative">
+                    <div className="flex flex-col items-center justify-center text-center h-full py-12 px-4">
+                      <div className="w-20 h-20 rounded-full bg-surface-container-highest flex items-center justify-center mb-4 border border-white/[0.04] relative">
                         <div className="absolute inset-0 rounded-full border border-cyan-400/20 animate-[spin_4s_linear_infinite]" />
-                        <span className="material-symbols-outlined text-3xl md:text-4xl text-on-surface-variant/50">queue_music</span>
+                        <span className="material-symbols-outlined text-4xl text-on-surface-variant/50">queue_music</span>
                       </div>
                       <h4 className="font-[family-name:var(--font-space-grotesk)] text-lg text-on-surface mb-1">No Tracks Loaded</h4>
-                      <p className="text-on-surface-variant max-w-sm text-sm px-4">
-                        Paste a public Spotify playlist URL and click Fetch Playlist to see all tracks here.
+                      <p className="text-on-surface-variant text-sm px-4">
+                        Paste a public Spotify playlist URL and click Fetch Playlist.
                       </p>
                     </div>
                   )}
                 </div>
 
                 <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none" />
+              </motion.div>
+            </div>
+
+            {/* Right: Advanced Settings (sticky) */}
+            <div className="lg:col-span-4 flex flex-col gap-4">
+              <motion.div
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.2 }}
+                className="lg:sticky lg:top-6 flex flex-col gap-4"
+              >
+                {/* Advanced Settings */}
+                <div className="glass-panel rounded-2xl p-5 border border-cyan-500/10">
+                  <h3 className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-[0.12em] flex items-center gap-1.5 mb-4">
+                    <span className="material-symbols-outlined text-cyan-400 text-sm">tune</span>
+                    Advanced Settings
+                  </h3>
+
+                  {/* Format toggle */}
+                  <div className="mb-5">
+                    <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-2">Output Format</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        { value: true, label: "MP3", icon: "headphones", sub: "Universal" },
+                        { value: false, label: "M4A", icon: "audio_file", sub: "High Compat" },
+                      ].map((opt) => (
+                        <button
+                          key={opt.label}
+                          onClick={() => setConvertToMp3(opt.value)}
+                          className={`flex flex-col items-center gap-1 py-3 px-2 rounded-xl border transition-all ${
+                            convertToMp3 === opt.value
+                              ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300"
+                              : "bg-surface-container/40 border-white/[0.06] text-on-surface-variant hover:border-white/[0.12]"
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-xl">{opt.icon}</span>
+                          <span className="text-sm font-semibold">{opt.label}</span>
+                          <span className="text-[10px] opacity-70">{opt.sub}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Audio Quality — only for MP3 */}
+                  {convertToMp3 && (
+                    <div className="mb-5">
+                      <p className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-2">Audio Quality</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {QUALITY_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.value}
+                            onClick={() => setAudioQuality(opt.value)}
+                            className={`flex flex-col items-start px-3 py-2.5 rounded-xl border transition-all ${
+                              audioQuality === opt.value
+                                ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300"
+                                : "bg-surface-container/40 border-white/[0.06] text-on-surface-variant hover:border-white/[0.12]"
+                            }`}
+                          >
+                            <span className="text-xs font-bold">{opt.label}</span>
+                            <span className="text-[10px] opacity-70">{opt.sub}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Download button */}
+                  {tracks.length > 0 && (
+                    <button
+                      onClick={handleDownloadAll}
+                      disabled={selectedCount === 0 || downloading}
+                      className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 text-white font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
+                    >
+                      {downloading ? (
+                        <>
+                          <span className="material-symbols-outlined animate-spin">progress_activity</span>
+                          Downloading {selectedCount}…
+                        </>
+                      ) : (
+                        <>
+                          <span className="material-symbols-outlined">download</span>
+                          Download {selectedCount} Track{selectedCount !== 1 ? "s" : ""}
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+
+                {/* Summary */}
+                {tracks.length > 0 && (
+                  <div className="glass-panel rounded-2xl p-4 border border-white/[0.06]">
+                    <h3 className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-[0.12em] mb-3">Download Summary</h3>
+                    <div className="space-y-2">
+                      {[
+                        { label: "Format", value: convertToMp3 ? "MP3" : "M4A" },
+                        { label: "Quality", value: convertToMp3 ? audioQuality : "Best native" },
+                        { label: "Selected", value: `${selectedCount} / ${tracks.length} tracks` },
+                        {
+                          label: "Status",
+                          value: `${tracks.filter((t) => t.status === "done").length} done, ${tracks.filter((t) => t.status === "failed").length} failed`,
+                        },
+                      ].map((row) => (
+                        <div key={row.label} className="flex justify-between items-center text-sm">
+                          <span className="text-on-surface-variant">{row.label}</span>
+                          <span className="font-semibold text-on-surface">{row.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* About */}
+                <div className="glass-panel rounded-2xl p-4">
+                  <h3 className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-[0.12em] flex items-center gap-1.5 mb-3">
+                    <span className="material-symbols-outlined text-sm">info</span>
+                    About This Tool
+                  </h3>
+                  <ul className="space-y-2 text-sm text-on-surface-variant">
+                    {[
+                      "Fetches playlists via Spotify embed pages — no login required.",
+                      "Matches tracks to YouTube Music equivalents.",
+                      "Select specific tracks and download individually.",
+                    ].map((tip, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="material-symbols-outlined text-cyan-400 text-sm mt-0.5">check_circle</span>
+                        <span>{tip}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </motion.div>
             </div>
           </div>

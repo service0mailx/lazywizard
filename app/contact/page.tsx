@@ -69,8 +69,10 @@ export default function ContactPage() {
             <span className="text-xs font-semibold uppercase tracking-widest hidden sm:block">Back</span>
           </Link>
           <Link href="/" className="flex items-center gap-2">
-            <Logo className="w-6 h-6" />
-            <span className="font-bold text-lg tracking-tight">AIVault</span>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-blue-600 flex items-center justify-center">
+              <Logo className="w-5 h-5 text-white" />
+            </div>
+            <span className="font-bold text-lg tracking-tight">LazyWizard</span>
           </Link>
           <div className="w-20 hidden sm:block" />
         </div>
@@ -103,7 +105,7 @@ export default function ContactPage() {
                   <span className="material-symbols-outlined text-violet-400 text-[20px]">add_circle</span>
                 </div>
                 <h3 className="font-bold text-white mb-2">Request a Tool</h3>
-                <p className="text-sm text-gray-400 mb-4">Want something added to AI Vault? Tell us what you need.</p>
+                <p className="text-sm text-gray-400 mb-4">Want something added to LazyWizard? Tell us what you need.</p>
                 <div className="grid grid-cols-2 gap-1.5">
                   {TOOL_IDEAS.map((idea) => (
                     <button
@@ -267,11 +269,24 @@ export default function ContactPage() {
         </div>
       </main>
 
-      <footer className="w-full py-5 z-10 border-t border-white/[0.05] mt-auto">
-        <div className="flex items-center justify-center gap-5 text-xs text-gray-600">
-          <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
-          <Link href="/terms" className="hover:text-white transition-colors">Terms</Link>
-          <Link href="/contact" className="text-white">Contact</Link>
+      <footer className="w-full py-6 md:py-8 border-t border-white/[0.05] mt-auto">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 flex flex-col md:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-violet-500 to-blue-600 flex items-center justify-center">
+              <span className="material-symbols-outlined text-white text-[13px]">auto_awesome</span>
+            </div>
+            <span className="text-sm font-bold text-white">LazyWizard</span>
+            <span className="text-xs text-on-surface-variant/40 ml-1">© {new Date().getFullYear()}</span>
+          </div>
+          <nav className="flex items-center gap-5 text-xs text-on-surface-variant/50">
+            <Link href="/pricing" className="hover:text-on-surface transition-colors">Pricing</Link>
+            <div className="w-px h-3 bg-white/10" />
+            <Link href="/privacy" className="hover:text-on-surface transition-colors">Privacy</Link>
+            <div className="w-px h-3 bg-white/10" />
+            <Link href="/terms" className="hover:text-on-surface transition-colors">Terms</Link>
+            <div className="w-px h-3 bg-white/10" />
+            <Link href="/contact" className="hover:text-on-surface transition-colors">Contact</Link>
+          </nav>
         </div>
       </footer>
     </div>

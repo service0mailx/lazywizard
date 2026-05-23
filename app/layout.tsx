@@ -23,8 +23,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AIVault — AI Utility Hub",
-  description: "Reverse-engineered AI Chat API web client with image generation, media transcripts, web search, and file upload.",
+  title: "LazyWizard — Let AI do the boring work.",
+  description: "Smart tools for lazy tasks. Download, convert, transcribe, summarize, and create content with AI — no effort required.",
 };
 
 export default function RootLayout({

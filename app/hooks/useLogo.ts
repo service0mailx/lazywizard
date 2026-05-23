@@ -18,6 +18,6 @@ export const useLogoStore = create<LogoStore>()(
       setImageUrl: (url) => set({ imageUrl: url }),
       clearImage: () => set({ imageUrl: "" }),
     }),
-    { name: "aivault-logo" }
+    { name: "lazywizard-logo" }
   )
 );

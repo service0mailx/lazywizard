@@ -1,10 +1,5 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { useEffect } from "react";
-
-export default function SettingsRedirect() {
-  useEffect(() => {
-    window.location.href = "/user";
-  }, []);
-  return null;
+export default function SettingsPage() {
+  redirect("/user");
 }

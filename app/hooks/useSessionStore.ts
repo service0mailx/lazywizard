@@ -14,14 +14,14 @@ export const useSessionStore = create<SessionStore>()(
   persist(
     (set) => ({
       sessionTTL: 10,
-      siteName: "AIVault",
+      siteName: "LazyWizard",
       logoStyle: "default",
       setSessionTTL: (ttl) => set({ sessionTTL: Math.max(0, Math.min(30, ttl)) }),
-      setSiteName: (name) => set({ siteName: name.trim().slice(0, 30) || "AIVault" }),
+      setSiteName: (name) => set({ siteName: name.trim().slice(0, 30) || "LazyWizard" }),
       setLogoStyle: (style) => set({ logoStyle: style.trim() || "default" }),
     }),
     {
-      name: "aivault-session-config",
+      name: "lazywizard-session-config",
       storage: createJSONStorage(() => localStorage),
     }
   )

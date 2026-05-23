@@ -5,6 +5,11 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Layout } from "../components/Layout";
 import { useChatStore } from "../hooks/useChat";
+import { useGuestSession } from "../hooks/useGuestSession";
+import { useUsage } from "../hooks/useUsage";
+import { useActivityStore } from "../hooks/useActivityStore";
+import { UsageBadge } from "../components/UsageBadge";
+import { UsageLimitModal } from "../components/UsageLimitModal";
 
 const CATEGORIES = [
   { id: "code", label: "Code", icon: "code", color: "text-violet-400", border: "border-violet-500/30", bg: "bg-violet-500/10" },
@@ -55,6 +60,10 @@ Output ONLY the finished prompt itself. Do not include any explanation, preamble
 export default function PromptBuilderPage() {
   const router = useRouter();
   const { clearMessages, addMessage } = useChatStore();
+  useGuestSession();
+  const { usage, showBadge, showModal, setShowModal, checkUsage } = useUsage();
+  const { addActivity } = useActivityStore();
+  const sessionId = typeof window !== "undefined" ? localStorage.getItem("guest-session-id") || "" : "";
 
   const [idea, setIdea] = useState("");
   const [context, setContext] = useState("");
@@ -69,6 +78,8 @@ export default function PromptBuilderPage() {
 
   const handleBuild = async () => {
     if (!idea.trim()) return;
+    const allowed = await checkUsage("chat");
+    if (!allowed) return;
     setBuilding(true);
     setError("");
     setResult("");
@@ -79,13 +90,19 @@ export default function PromptBuilderPage() {
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-guest-session-id": sessionId },
         body: JSON.stringify({ messages: [{ role: "user", content: metaPrompt }] }),
       });
 
+      if (res.status === 429) {
+        setShowModal(true);
+        return;
+      }
       if (!res.ok) throw new Error("API error");
       const data = await res.json();
-      setResult(data.content || data.error || "No output generated.");
+      const output = data.content || data.error || "No output generated.";
+      setResult(output);
+      addActivity({ type: "prompt-builder", label: `Prompt: ${idea.trim().slice(0, 50)}`, tag: "Prompt Builder" });
     } catch {
       setError("Failed to generate prompt. Please try again.");
     } finally {
@@ -374,6 +391,8 @@ export default function PromptBuilderPage() {
           </motion.div>
         </div>
       </div>
+      <UsageBadge remaining={usage?.remaining ?? 0} limit={usage?.limit ?? 0} visible={showBadge} />
+      <UsageLimitModal isOpen={showModal} onClose={() => setShowModal(false)} />
     </Layout>
   );
 }

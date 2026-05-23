@@ -1,16 +1,14 @@
 "use client";
 
 import { useState, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { AuthCard } from "../../components/AuthCard";
 
 function SignupForm() {
-  const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/user";
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
 
   const handleSubmit = async (data: { name?: string; email: string; password: string }) => {
     setLoading(true);
@@ -31,33 +29,42 @@ function SignupForm() {
         return;
       }
 
-      const csrfRes = await fetch("/api/auth/csrf");
-      const { csrfToken } = await csrfRes.json();
-
-      const body = new URLSearchParams();
-      body.append("email", data.email);
-      body.append("password", data.password);
-      body.append("csrfToken", csrfToken);
-      body.append("callbackUrl", callbackUrl);
-
-      const signInRes = await fetch("/api/auth/callback/credentials", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body,
-      });
-
-      if (signInRes.url.includes("error=")) {
-        setError("Account created but sign-in failed. Please log in manually.");
-        setLoading(false);
-        return;
-      }
-
-      window.location.href = callbackUrl;
-    } catch (e) {
+      setSent(true);
+    } catch {
       setError("An unexpected error occurred");
       setLoading(false);
     }
   };
+
+  if (sent) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-md relative z-10"
+      >
+        <div className="relative">
+          <div className="absolute inset-[-2px] rounded-[18px] bg-gradient-to-r from-violet-500 to-blue-500 opacity-60" />
+          <div className="relative glass-panel rounded-2xl p-8 md:p-10 text-center">
+            <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto mb-5">
+              <span className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>mark_email_unread</span>
+            </div>
+            <h2 className="font-[family-name:var(--font-space-grotesk)] text-2xl font-bold text-on-surface mb-3">Check Your Inbox</h2>
+            <p className="text-on-surface-variant text-sm leading-relaxed mb-6">
+              We sent a verification link to your email. Click it to activate your account.
+              <br /><span className="text-xs opacity-60 mt-1 block">Check your spam folder if you don&apos;t see it.</span>
+            </p>
+            <Link
+              href="/login"
+              className="inline-block w-full py-3 px-4 rounded-xl bg-primary/10 border border-primary/20 text-primary font-semibold hover:bg-primary/20 transition-all"
+            >
+              Go to Login
+            </Link>
+          </div>
+        </div>
+      </motion.div>
+    );
+  }
 
   return (
     <AuthCard mode="signup" onSubmit={handleSubmit} error={error} loading={loading} />

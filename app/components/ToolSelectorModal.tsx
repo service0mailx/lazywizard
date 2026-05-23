@@ -73,7 +73,7 @@ export function ToolSelectorModal({
                   Choose a Tool
                 </h2>
                 <p className="text-sm text-gray-400 mt-0.5">
-                  Select what you want AI Vault to do.
+                  Select what you want LazyWizard to do.
                 </p>
               </div>
               <button

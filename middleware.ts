@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+// NextAuth v5: plain name on HTTP, __Secure- prefix on HTTPS
 const AUTH_COOKIE = "authjs.session-token";
+const AUTH_COOKIE_SECURE = "__Secure-authjs.session-token";
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const token = request.cookies.get(AUTH_COOKIE);
+  const token =
+    request.cookies.get(AUTH_COOKIE_SECURE) ??
+    request.cookies.get(AUTH_COOKIE);
 
   // Protected routes — require auth
   if (
